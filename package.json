@@ -177,6 +177,7 @@
     "plugins/refactor-tools/skills/simplify/SKILL.md",
     "plugins/refactor-tools/skills/simplify/agents/openai.yaml",
     "plugins/refactor-tools/skills/simplify/references/finding-template.md",
+    "plugins/refactor-tools/skills/simplify/references/negative-control.md",
     "plugins/refactor-tools/skills/simplify/references/no-change-report.md",
     "plugins/refactor-tools/skills/simplify/references/standard-report.md",
     "plugins/scribe/.claude-plugin/plugin.json",
