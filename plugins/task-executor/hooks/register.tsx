@@ -19,14 +19,61 @@ const MAX_READ = 4 * 1024 * 1024;
 // The host has `Uint8Array.fromBase64`, which the generated TypeScript lib predates.
 const Bytes = Uint8Array as unknown as { fromBase64(base64: string): Uint8Array };
 
-const MARKS: Record<TaskMarker, { glyph: string; color: ThemeKey }> = {
-  done: { glyph: "✓", color: "success" },
-  running: { glyph: "●", color: "warning" },
-  failed: { glyph: "✗", color: "error" },
-  ready: { glyph: "○", color: "suggestion" },
-  waiting: { glyph: "·", color: "inactive" },
-  invalid: { glyph: "!", color: "error" },
+// Each state's glyph, the color of its glyph and tape segment, whether the
+// tape draws it heavy (settled or under way) or light (not started), and how
+// its row's title is emphasized.
+const MARKS: Record<
+  TaskMarker,
+  { glyph: string; color: ThemeKey; isHeavy: boolean; title: "dim" | "bold" | "plain" }
+> = {
+  done: { glyph: "✓", color: "success", isHeavy: true, title: "dim" },
+  running: { glyph: "●", color: "warning", isHeavy: true, title: "bold" },
+  failed: { glyph: "✗", color: "error", isHeavy: true, title: "plain" },
+  ready: { glyph: "○", color: "suggestion", isHeavy: false, title: "plain" },
+  waiting: { glyph: "·", color: "inactive", isHeavy: false, title: "dim" },
+  invalid: { glyph: "!", color: "error", isHeavy: true, title: "plain" },
 };
+
+// Rows of a group, and its tape, start past the fold glyph.
+const INDENT = 2;
+// A row's glyph and the space after it, so failure items line up under its title.
+const MARK_COLUMN = 2;
+const CARD_PADDING = 1;
+// A card's border and inner padding, on each side.
+const CARD_EDGE = 1 + CARD_PADDING;
+const OPEN = {
+  id: PANE,
+  title: TITLE,
+  // Body columns asked of the dock, so a title fits on a line or two.
+  columns: 48,
+  // Painted under the pane's body: none, so the pane shares the transcript's
+  // background and the cards carry the structure.
+  backgroundColor: "transparent",
+};
+
+// A card's border shows what needs attention in its group: a failure first,
+// then work under way, then a finished group.
+function cardColor(group: TaskGroup): ThemeKey {
+  const markers = new Set(group.rows.map((row) => row.marker));
+  if (group.isUnreadable || markers.has("failed") || markers.has("invalid")) return "error";
+  if (markers.has("running")) return "warning";
+  if (group.rows.length > 0 && group.done === group.rows.length) return "success";
+  return "inactive";
+}
+
+// The widths of a tape's segments, one per task, filling `columns` with one
+// cell between segments, so every group's tape ends in the same column. With
+// too little room for gaps, segments touch; with too little for one cell
+// each, the tape holds the first `columns` tasks.
+function segmentWidths(count: number, columns: number): { widths: number[]; gap: number } {
+  if (count === 0 || columns <= 0) return { widths: [], gap: 0 };
+  if (count > columns) return { widths: Array<number>(columns).fill(1), gap: 0 };
+  const gap = count * 2 - 1 <= columns ? 1 : 0;
+  const room = columns - gap * (count - 1);
+  const base = Math.floor(room / count);
+  const extra = room - base * count;
+  return { widths: Array.from({ length: count }, (_, at) => base + (at < extra ? 1 : 0)), gap };
+}
 
 // Change a tag when its value's fields change: it declines what an earlier
 // version stored, which outlives a reload.
@@ -215,7 +262,7 @@ export const register: Register = (on) => {
     try {
       await publish($, scans, ticket, latest, true);
     } finally {
-      if ([...latest.keys()].some(isTaskFile)) void $.ui.open({ id: PANE, title: TITLE });
+      if ([...latest.keys()].some(isTaskFile)) void $.ui.open(OPEN);
     }
     return next(e);
   });
@@ -223,7 +270,7 @@ export const register: Register = (on) => {
   on("command.run", { command: "task-progress" }, async ($) => {
     // The person asked to look now, so nothing waits for a later scan.
     await scan($, scans, true);
-    await $.ui.open({ id: PANE, title: TITLE });
+    await $.ui.open(OPEN);
     return { text: "Task progress pane opened." };
   });
 
@@ -233,35 +280,61 @@ export const register: Register = (on) => {
     if (groups.length === 0) {
       return <Text dimColor>No agent tasks in {FOLDER}/</Text>;
     }
+    const tapeColumns = e.props.bodyColumns - CARD_EDGE * 2 - INDENT;
     return (
-      <Box flexDirection="column">
+      <Box flexDirection="column" rowGap={1}>
         {groups.map((group) => {
           const isShown = isOpen(group, chosen);
+          const { widths, gap } = segmentWidths(group.rows.length, tapeColumns);
           return (
-            <Box flexDirection="column">
+            <Box
+              flexDirection="column"
+              borderStyle="round"
+              borderColor={cardColor(group)}
+              paddingX={CARD_PADDING}
+            >
               <Button key={`group:${group.key}`} plain onPress={() => toggle($, group.key)}>
-                {isShown ? "▾" : "▸"} {group.title}{" "}
+                <Text dimColor>{isShown ? "▾" : "▸"}</Text> <Text bold>{group.title}</Text>{" "}
                 {group.isUnreadable ? (
                   <Text color="error">unreadable</Text>
                 ) : (
                   <Text dimColor>{`${group.done}/${group.rows.length}`}</Text>
                 )}
               </Button>
-              {isShown &&
-                // Padding, not leading spaces, so a wrapped line keeps its indent.
-                group.rows.flatMap((row) => [
-                  <Box paddingLeft={2}>
-                    <Text color={MARKS[row.marker].color}>
-                      {MARKS[row.marker].glyph} {row.marker.padEnd(7)}{" "}
+              {/* One segment per task in row order, so a closed group still shows where it stands. */}
+              <Box key={`tape:${group.key}`} flexDirection="row" paddingLeft={INDENT} columnGap={gap}>
+                {widths.map((width, at) => {
+                  const mark = MARKS[group.rows[at]!.marker];
+                  return (
+                    <Text color={mark.color} dimColor={!mark.isHeavy}>
+                      {(mark.isHeavy ? "━" : "─").repeat(width)}
                     </Text>
-                    <Text>{row.title}</Text>
-                  </Box>,
-                  ...row.failure.map((item) => (
-                    <Box paddingLeft={6}>
-                      <Text color="error">– {item}</Text>
-                    </Box>
-                  )),
-                ])}
+                  );
+                })}
+              </Box>
+              {isShown &&
+                group.rows.flatMap((row) => {
+                  const mark = MARKS[row.marker];
+                  return [
+                    // A box per column, not leading spaces, so a wrapped title keeps its indent.
+                    <Box flexDirection="row" paddingLeft={INDENT}>
+                      <Box width={MARK_COLUMN} flexShrink={0}>
+                        <Text color={mark.color}>{mark.glyph}</Text>
+                      </Box>
+                      <Text dimColor={mark.title === "dim"} bold={mark.title === "bold"}>
+                        {row.title}
+                      </Text>
+                    </Box>,
+                    ...row.failure.map((item) => (
+                      <Box flexDirection="row" paddingLeft={INDENT + MARK_COLUMN}>
+                        <Box width={MARK_COLUMN} flexShrink={0}>
+                          <Text color="error">╰</Text>
+                        </Box>
+                        <Text color="error">{item}</Text>
+                      </Box>
+                    )),
+                  ];
+                })}
             </Box>
           );
         })}

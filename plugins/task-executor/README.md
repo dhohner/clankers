@@ -64,7 +64,11 @@ In Claude Code, task executor shows the agent tasks in `action-items/agent-tasks
 - Each `source-map-<slug>.md` gets one group, titled with the spec title from its `# Source map:` heading, with a done count such as `3/5`.
 - A group lists the existing task files that the `Tasks` column of its source map names, in file name order; a task that two source maps name appears in both groups.
 - Task files that no source map names appear in a last `Other tasks` group.
-- Each row shows the first `# ` heading of the task file, or its file name, and one marker: `done`, `running`, `failed`, `ready`, `waiting`, or `invalid`.
+- Each group sits in a card whose border takes the error color for a failed or invalid task or an unreadable source map, the warning color for a running task, the success color when every task is done, and the inactive color otherwise.
+- Below its header, each group shows a bar with one segment per task in row order, also while the group is closed.
+- A done, running, failed, or invalid task draws a heavy segment, and a ready or waiting task a light, dimmed one.
+- When a group has more tasks than the bar has columns, the bar shows only the first tasks, and the card border still shows a failure or a running task among the rest.
+- Each row shows the first `# ` heading of the task file, or its file name, after one marker: `✓` done, `●` running, `✗` failed, `○` ready, `·` waiting, or `!` invalid.
 - A pending task is `ready` when every task in its `depends_on` exists and is done, and `waiting` otherwise.
 - A failed row lists its `failure` items below it.
 - A row is `invalid` when its frontmatter is missing or unreadable, or its `state` is missing or unknown.
