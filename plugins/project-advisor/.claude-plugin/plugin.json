@@ -1,6 +1,6 @@
 {
   "name": "project-advisor",
-  "version": "0.54.0",
+  "version": "0.55.0",
   "description": "Project planning skills for recommending what to build next, writing specs, and turning approved specs into Jira-ready work items or coding-agent task files.",
   "author": {
     "name": "dhohner"

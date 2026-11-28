@@ -16,9 +16,38 @@ The `implement` skill executes one task file from `project-advisor:to-agent-task
 - Implements every required behavior by first writing a failing test, then making it pass.
 - Uses verifier subagents to map every requirement and acceptance item to evidence, then confirm how each gap was handled.
 - Reports coverage, blocked behavior, the decision ledger, and unresolved gaps.
-- Sets `state: done` in the task frontmatter after full coverage or your acceptance of uncovered items, such as remaining gaps or blocked behavior.
-  - A refused task stays `pending` for a later bulk run.
-  - A task file without frontmatter stays unchanged.
+- Records the task state in the task frontmatter, as described in [Task states](#task-states).
+
+#### Task states
+
+The `state` key of a task file holds one of four states:
+
+- `pending`: not started.
+- `running`: implement started the task.
+- `failed`: verifier gaps remained at the pass limit, and you declined them.
+- `done`: complete.
+
+implement writes `state: running` after the task passes its section checks, and removes any `failure` list from an earlier failed run.
+It refuses a task in `state: done` without a change.
+For a task in `state: running`, implement asks you to confirm the restart before any write.
+The file cannot show whether another session runs the task, so check that first; after a decline, implement stops and leaves the file unchanged.
+A stop for a material decision, an interruption, or a tool error keeps `state: running`.
+
+After full coverage, or your acceptance of uncovered items such as remaining gaps or blocked behavior, implement writes `state: done`.
+When you decline and verifier gaps remain, implement writes `state: failed` and a `failure` list with one double-quoted summary for each remaining gap:
+
+```yaml
+state: failed
+failure:
+  - "Acceptance 2: no test covers an empty tag list"
+```
+
+Blocked behavior never appears in the `failure` list.
+When you decline and no verifier gaps remain, the task returns to `pending` for a later bulk run.
+A task file without frontmatter, or with a missing or unknown `state`, stays unchanged.
+implement changes only the `state` line and the `failure` list, and preserves every other byte.
+
+Task files in the `running` and `failed` states need project-advisor 0.55.0 or later, because older to-agent-tasks validators reject them.
 
 The verifier loop runs up to three passes by default.
 
