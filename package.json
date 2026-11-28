@@ -234,6 +234,7 @@
     "plugins/task-executor/.claude-plugin/plugin.json",
     "plugins/task-executor/.codex-plugin/plugin.json",
     "plugins/task-executor/README.md",
+    "plugins/task-executor/assets/icon.svg",
     "plugins/task-executor/assets/workflow.svg",
     "plugins/task-executor/hooks/hooks.json",
     "plugins/task-executor/hooks/progress.ts",

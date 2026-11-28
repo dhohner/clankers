@@ -2,6 +2,16 @@
 
 Task executor implements task files for coding agents and standalone changes using TDD, and verifies each task result before reporting completion.
 
+## Install
+
+In Claude Code 2.1.275 or later, install it from the marketplace in one step:
+
+```text
+/plugin install task-executor --marketplace dhohner/clankers
+```
+
+For earlier Claude Code versions and for Codex, see [Install](../../README.md#install).
+
 ## How it works
 
 ![Task Executor workflow. implement selects and checks one agent task file, then builds each required behavior through the tdd red-green-refactor loop. A fresh verifier subagent checks the changes and returns gaps to the tdd loop for up to three passes before the report. implement stops to ask you about an unclear task or a material decision. The tdd skill also runs on its own for any change.](./assets/workflow.svg)
@@ -57,7 +67,7 @@ Review and commit their results yourself.
 
 ### Task progress pane
 
-In Claude Code, task executor shows the agent tasks in `action-items/agent-tasks/` under the session working directory in a pane beside the chat.
+In Claude Code, task executor shows the agent tasks in `action-items/agent-tasks/` under the session's project root in a pane beside the chat, also after a shell `cd` into a subdirectory.
 
 - The pane opens at session start when the folder holds at least one task file.
 - `/task-progress` opens it at any time, also when the folder is empty or missing.
@@ -75,6 +85,7 @@ In Claude Code, task executor shows the agent tasks in `action-items/agent-tasks
 - A group with a running or failed task is open, and every other group is closed.
 - Select a group header to open or close the group; the group keeps your choice until the session ends.
 - The pane reads the folder every two seconds and never writes to it.
+- When a read of the folder fails while the folder still exists, the pane keeps the tasks it shows.
 
 In a narrow terminal, Claude Code can hold back a pane that opens at session start, and `/task-progress` opens it at any width.
 The pane is tested with Claude Code 2.1.332, and Codex and Pi have no pane.

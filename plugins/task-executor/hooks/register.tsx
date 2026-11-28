@@ -6,7 +6,7 @@ import { buildProgress, isSourceMapFile, isTaskFile } from "./progress";
 
 const PANE = "task-progress";
 const TITLE = "Task progress";
-// Relative to the session's working directory.
+// Relative to the session's project root, which a shell `cd` does not move.
 const FOLDER = "action-items/agent-tasks";
 // Well inside the 10 seconds a change may take to show.
 const SCAN_MS = 2000;
@@ -132,18 +132,21 @@ type Reading = { size: number; mtimeMs: number; text: string | undefined; reuses
 
 // Each listed task file or source map and its reading. A file whose size and
 // modification time match its earlier reading keeps that text unread for up
-// to MAX_REUSES scans; a failed read is retried on each scan.
+// to MAX_REUSES scans; a failed read is retried on each scan. Undefined when
+// the listing fails while the folder exists or its existence cannot be
+// checked, since such a failure says nothing of its files.
 async function readFolder(
   $: EngineInterface,
   earlier: ReadonlyMap<string, Reading>,
-): Promise<Map<string, Reading>> {
+): Promise<Map<string, Reading> | undefined> {
   const readings = new Map<string, Reading>();
-  const folder = `${await $.session.cwd()}/${FOLDER}`;
+  const folder = `${await $.session.root()}/${FOLDER}`;
   let entries;
   try {
     entries = await $.fs.list(folder);
   } catch {
-    return readings;
+    const isThere = await $.fs.exists(folder).catch(() => true);
+    return isThere ? undefined : readings;
   }
   const rereads: Promise<void>[] = [];
   for (const { name, kind, size, mtimeMs } of entries) {
@@ -235,10 +238,12 @@ async function publish(
   scans.isShown = true;
 }
 
-// A scan that `rereads` reads every file and rebuilds the progress.
+// A scan that `rereads` reads every file and rebuilds the progress. One whose
+// listing tells nothing leaves the stored progress as it is.
 async function scan($: EngineInterface, scans: Scans, rereads = false): Promise<void> {
   const ticket = ++scans.started;
   const latest = await readFolder($, rereads ? new Map() : scans.readings);
+  if (latest === undefined) return;
   await publish($, scans, ticket, latest, rereads);
 }
 
@@ -259,6 +264,7 @@ export const register: Register = (on) => {
     $.clock.every(SCAN_MS, () => scan($, scans));
     const ticket = ++scans.started;
     const latest = await readFolder($, new Map());
+    if (latest === undefined) return next(e);
     try {
       await publish($, scans, ticket, latest, true);
     } finally {
