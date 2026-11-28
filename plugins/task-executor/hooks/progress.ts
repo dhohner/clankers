@@ -1,12 +1,9 @@
 import type { TaskGroup, TaskMarker, TaskProgress, TaskRow } from "../types";
 
-// The task file pattern of the to-agent-tasks contract.
 const TASK_FILE = /^(\d{2,})-[a-z0-9]+(?:-[a-z0-9]+)*\.md$/;
 const SOURCE_MAP_FILE = /^source-map-.+\.md$/;
-// No source map file is named so, as each starts with `source-map-`.
 const OTHER_GROUP = "other-tasks";
 
-// A file's lines, which CRLF, CR, or LF ends, as the validator splits them.
 function linesOf(text: string): string[] {
   return text.split(/\r\n|\r|\n/);
 }
@@ -22,34 +19,25 @@ export function isSourceMapFile(name: string): boolean {
 const STATES = ["pending", "running", "failed", "done"] as const;
 type TaskState = (typeof STATES)[number];
 
-// `invalid` stands for missing frontmatter, or one the validator rejects,
-// which includes a missing or unknown `state`.
-type Task = {
-  file: string;
-  title: string;
-  state: TaskState | "invalid";
-  dependsOn: string[];
-  failure: string[];
-};
+export type FileText = { isRead: true; text: string } | { isRead: false };
 
-// Splits a `---` line on line 1 through the next `---` line from the body.
 function splitFrontmatter(lines: string[]): { frontmatter: string[] | undefined; body: string[] } {
   const end = lines[0] === "---" ? lines.indexOf("---", 1) : -1;
   if (end === -1) return { frontmatter: undefined, body: lines };
   return { frontmatter: lines.slice(1, end), body: lines.slice(end + 1) };
 }
 
-// The frontmatter of a task file the to-agent-tasks validator accepts. The
-// parser below follows its `parse_frontmatter` and the entry checks of its
-// `check_edges`; test/frontmatter-cases.ts holds examples both agree on.
 type Frontmatter = { state: TaskState; dependsOn: string[]; failure: string[] };
+
+type Task = { file: string; title: string } & (
+  | ({ isValid: true } & Frontmatter)
+  | { isValid: false }
+);
 
 const KEYS = ["depends_on", "state", "failure"];
 const LIST_ITEM = /^\s*-\s+/;
-// One double-quoted string, indented two spaces, where a backslash escapes only `"` and `\`.
 const FAILURE_ITEM = /^ {2}- "((?:[^"\\]|\\["\\])*)"\s*$/;
 
-// Strips one pair of matching single or double quotes, as the validator does.
 function unquote(value: string): string {
   const trimmed = value.trim();
   const isQuoted = trimmed.length >= 2 && trimmed[0] === trimmed.at(-1) && /^["']/.test(trimmed);
@@ -60,15 +48,12 @@ function leadingSpace(line: string): string {
   return line.slice(0, line.length - line.trimStart().length);
 }
 
-// The lines between the frontmatter fences, or undefined for any form the
-// validator rejects.
 function parseFrontmatter(lines: string[]): Frontmatter | undefined {
   const seen = new Set<string>();
   let state: string | undefined;
   let failure: string[] | undefined;
   const dependsOn: string[] = [];
   let index = 0;
-  // Takes each following list item line, as the validator reads a block list.
   const takeItem = () =>
     index < lines.length && LIST_ITEM.test(lines[index] ?? "") ? lines[index++] : undefined;
   while (index < lines.length) {
@@ -123,9 +108,6 @@ function parseFrontmatter(lines: string[]): Frontmatter | undefined {
 
 const FENCE = /^\s*(`{3,}|~{3,})(.*)$/;
 
-// The first `# ` heading outside fenced code, as the validator reads fences:
-// only a fence of the same marker, at least as long and without an info
-// string, closes one.
 function firstHeading(lines: string[]): string | undefined {
   let opening: string | undefined;
   for (const line of lines) {
@@ -143,17 +125,16 @@ function firstHeading(lines: string[]): string | undefined {
   return undefined;
 }
 
-function parseTask(file: string, text: string | undefined): Task {
-  const { frontmatter, body } = splitFrontmatter(text === undefined ? [] : linesOf(text));
+function parseTask(file: string, content: FileText): Task {
+  const { frontmatter, body } = splitFrontmatter(content.isRead ? linesOf(content.text) : []);
   const title = firstHeading(body) || file;
   const parsed = frontmatter === undefined ? undefined : parseFrontmatter(frontmatter);
-  if (parsed === undefined) return { file, title, state: "invalid", dependsOn: [], failure: [] };
-  return { file, title, ...parsed };
+  if (parsed === undefined) return { file, title, isValid: false };
+  return { file, title, isValid: true, ...parsed };
 }
 
 type SourceMap = { title: string; tasks: string[] };
 
-// The cells of a Markdown table row, split on pipes a backslash does not escape.
 function cellsOf(line: string): string[] {
   return line
     .trim()
@@ -172,7 +153,6 @@ function parseSourceMap(file: string, text: string): SourceMap {
   if (header === -1) return { title, tasks: [] };
   const column = cellsOf(lines[header] ?? "").indexOf("Tasks");
   const tasks: string[] = [];
-  // The separator row follows the header; the table ends at its first non-row line.
   for (const line of lines.slice(header + 2)) {
     if (!line.trim().startsWith("|")) break;
     const cell = cellsOf(line)[column] ?? "";
@@ -181,9 +161,14 @@ function parseSourceMap(file: string, text: string): SourceMap {
   return { title, tasks };
 }
 
+function isDone(task: Task | undefined): boolean {
+  return task?.isValid === true && task.state === "done";
+}
+
 function markerOf(task: Task, tasks: ReadonlyMap<string, Task>): TaskMarker {
+  if (!task.isValid) return "invalid";
   if (task.state !== "pending") return task.state;
-  const isReady = task.dependsOn.every((file) => tasks.get(file)?.state === "done");
+  const isReady = task.dependsOn.every((file) => isDone(tasks.get(file)));
   return isReady ? "ready" : "waiting";
 }
 
@@ -192,7 +177,7 @@ function rowOf(task: Task, tasks: ReadonlyMap<string, Task>): TaskRow {
     file: task.file,
     title: task.title,
     marker: markerOf(task, tasks),
-    failure: task.failure,
+    failure: task.isValid ? task.failure : [],
   };
 }
 
@@ -202,21 +187,15 @@ function groupOf(key: string, title: string, rows: TaskRow[]): TaskGroup {
   return { key, title, rows, done, hasActivity, isUnreadable: false };
 }
 
-/**
- * Builds the pane's groups from the folder's listed files and their text, by
- * file name; undefined text is a file whose read failed. Such a task file
- * shows an invalid row, and such a source map an unreadable group under its
- * file name, whose tasks are unknown.
- */
-export function buildProgress(files: ReadonlyMap<string, string | undefined>): TaskProgress {
+export function buildProgress(files: ReadonlyMap<string, FileText>): TaskProgress {
   const names = [...files.keys()].toSorted();
   const tasks = new Map(
-    names.filter(isTaskFile).map((name) => [name, parseTask(name, files.get(name))] as const),
+    names.filter(isTaskFile).map((name) => [name, parseTask(name, files.get(name)!)] as const),
   );
   const groups = names.filter(isSourceMapFile).map((name) => {
-    const text = files.get(name);
-    if (text === undefined) return { ...groupOf(name, name, []), isUnreadable: true };
-    const map = parseSourceMap(name, text);
+    const content = files.get(name)!;
+    if (!content.isRead) return { ...groupOf(name, name, []), isUnreadable: true };
+    const map = parseSourceMap(name, content.text);
     const rows = [...new Set(map.tasks)]
       .filter((file) => tasks.has(file))
       .toSorted()

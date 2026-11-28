@@ -3,56 +3,51 @@ import type { EngineInterface, Register, ThemeKey } from "claude-code";
 
 import type { TaskGroup, TaskMarker, TaskProgress } from "../types";
 import { buildProgress, isSourceMapFile, isTaskFile } from "./progress";
+import type { FileText } from "./progress";
 
 const PANE = "task-progress";
 const TITLE = "Task progress";
-// Relative to the session's project root, which a shell `cd` does not move.
 const FOLDER = "action-items/agent-tasks";
-// Well inside the 10 seconds a change may take to show.
+const MAX_STALENESS_MS = 10_000;
 const SCAN_MS = 2000;
-// A write can keep a file's size and modification time. Reusing its text for
-// at most this many scans rereads it within (1 + MAX_REUSES) * SCAN_MS, 8 of
-// the 10 seconds a change may take to show.
-const MAX_REUSES = 3;
+const REREAD_MS = MAX_STALENESS_MS - SCAN_MS;
+const MAX_REUSES = REREAD_MS / SCAN_MS - 1;
 // The most bytes the host answers in one read.
 const MAX_READ = 4 * 1024 * 1024;
 // The host has `Uint8Array.fromBase64`, which the generated TypeScript lib predates.
 const Bytes = Uint8Array as unknown as { fromBase64(base64: string): Uint8Array };
 
-// Each state's glyph, the color of its glyph and tape segment, whether the
-// tape draws it heavy (settled or under way) or light (not started), and how
-// its row's title is emphasized.
 const MARKS: Record<
   TaskMarker,
-  { glyph: string; color: ThemeKey; isHeavy: boolean; title: "dim" | "bold" | "plain" }
+  {
+    glyph: string;
+    color: ThemeKey;
+    isHeavy: boolean;
+    title: "dim" | "bold" | "plain";
+    wrap: "truncate-end" | "wrap";
+  }
 > = {
-  done: { glyph: "✓", color: "success", isHeavy: true, title: "dim" },
-  running: { glyph: "●", color: "warning", isHeavy: true, title: "bold" },
-  failed: { glyph: "✗", color: "error", isHeavy: true, title: "plain" },
-  ready: { glyph: "○", color: "suggestion", isHeavy: false, title: "plain" },
-  waiting: { glyph: "·", color: "inactive", isHeavy: false, title: "dim" },
-  invalid: { glyph: "!", color: "error", isHeavy: true, title: "plain" },
+  done: { glyph: "✓", color: "success", isHeavy: true, title: "dim", wrap: "truncate-end" },
+  running: { glyph: "●", color: "warning", isHeavy: true, title: "bold", wrap: "wrap" },
+  failed: { glyph: "✗", color: "error", isHeavy: true, title: "plain", wrap: "wrap" },
+  ready: { glyph: "○", color: "suggestion", isHeavy: false, title: "plain", wrap: "wrap" },
+  waiting: { glyph: "·", color: "inactive", isHeavy: false, title: "dim", wrap: "truncate-end" },
+  invalid: { glyph: "!", color: "error", isHeavy: true, title: "plain", wrap: "wrap" },
 };
 
-// Rows of a group, and its tape, start past the fold glyph.
 const INDENT = 2;
-// A row's glyph and the space after it, so failure items line up under its title.
 const MARK_COLUMN = 2;
+const COUNT_GAP = 1;
 const CARD_PADDING = 1;
-// A card's border and inner padding, on each side.
 const CARD_EDGE = 1 + CARD_PADDING;
+const NO_BREAK_SPACE = "\u00a0";
 const OPEN = {
   id: PANE,
   title: TITLE,
-  // Body columns asked of the dock, so a title fits on a line or two.
   columns: 48,
-  // Painted under the pane's body: none, so the pane shares the transcript's
-  // background and the cards carry the structure.
   backgroundColor: "transparent",
 };
 
-// A card's border shows what needs attention in its group: a failure first,
-// then work under way, then a finished group.
 function cardColor(group: TaskGroup): ThemeKey {
   const markers = new Set(group.rows.map((row) => row.marker));
   if (group.isUnreadable || markers.has("failed") || markers.has("invalid")) return "error";
@@ -61,10 +56,10 @@ function cardColor(group: TaskGroup): ThemeKey {
   return "inactive";
 }
 
-// The widths of a tape's segments, one per task, filling `columns` with one
-// cell between segments, so every group's tape ends in the same column. With
-// too little room for gaps, segments touch; with too little for one cell
-// each, the tape holds the first `columns` tasks.
+function doneCount(group: TaskGroup): string {
+  return `${group.done}/${group.rows.length}`;
+}
+
 function segmentWidths(count: number, columns: number): { widths: number[]; gap: number } {
   if (count === 0 || columns <= 0) return { widths: [], gap: 0 };
   if (count > columns) return { widths: Array<number>(columns).fill(1), gap: 0 };
@@ -75,8 +70,6 @@ function segmentWidths(count: number, columns: number): { widths: number[]; gap:
   return { widths: Array.from({ length: count }, (_, at) => base + (at < extra ? 1 : 0)), gap };
 }
 
-// Change a tag when its value's fields change: it declines what an earlier
-// version stored, which outlives a reload.
 const progress = atom(
   { plugin: "task-executor", key: "progress" } as const,
   { groups: [] } as TaskProgress,
@@ -84,9 +77,7 @@ const progress = atom(
     shape: "progress-2",
   },
 );
-// The groups the person opened or closed, by group key, for this session:
-// a group not listed follows the open rule.
-const toggles = atom(
+const openChoices = atom(
   { plugin: "task-executor", key: "toggles" } as const,
   {} as Record<string, boolean>,
   {
@@ -99,10 +90,9 @@ function isOpen(group: TaskGroup, chosen: Record<string, boolean>): boolean {
 }
 
 async function toggle($: EngineInterface, key: string): Promise<void> {
-  // Judged from the values now, never from those the drawing captured.
   const group = (await read($, progress)).groups.find((one) => one.key === key);
   if (group === undefined) return;
-  await update($, toggles, (chosen) => ({ ...chosen, [key]: !isOpen(group, chosen) }));
+  await update($, openChoices, (chosen) => ({ ...chosen, [key]: !isOpen(group, chosen) }));
 }
 
 // A file's text, read as successive byte ranges and decoded once, so that no
@@ -126,19 +116,14 @@ async function readText($: EngineInterface, path: string): Promise<string> {
   return new TextDecoder().decode(bytes);
 }
 
-// A file's text as read, with the listing's size and modification time then,
-// and the scans since that reused it; undefined text is a failed read.
-type Reading = { size: number; mtimeMs: number; text: string | undefined; reuses: number };
+type Reading = { size: number; mtimeMs: number; content: FileText; reuses: number };
 
-// Each listed task file or source map and its reading. A file whose size and
-// modification time match its earlier reading keeps that text unread for up
-// to MAX_REUSES scans; a failed read is retried on each scan. Undefined when
-// the listing fails while the folder exists or its existence cannot be
-// checked, since such a failure says nothing of its files.
+type Listing = { isKnown: true; readings: Map<string, Reading> } | { isKnown: false };
+
 async function readFolder(
   $: EngineInterface,
   earlier: ReadonlyMap<string, Reading>,
-): Promise<Map<string, Reading> | undefined> {
+): Promise<Listing> {
   const readings = new Map<string, Reading>();
   const folder = `${await $.session.root()}/${FOLDER}`;
   let entries;
@@ -146,14 +131,14 @@ async function readFolder(
     entries = await $.fs.list(folder);
   } catch {
     const isThere = await $.fs.exists(folder).catch(() => true);
-    return isThere ? undefined : readings;
+    return isThere ? { isKnown: false } : { isKnown: true, readings };
   }
   const rereads: Promise<void>[] = [];
   for (const { name, kind, size, mtimeMs } of entries) {
     if (kind !== "file" || !(isTaskFile(name) || isSourceMapFile(name))) continue;
     const known = earlier.get(name);
     if (
-      known?.text !== undefined &&
+      known?.content.isRead === true &&
       known.size === size &&
       known.mtimeMs === mtimeMs &&
       known.reuses < MAX_REUSES
@@ -161,132 +146,136 @@ async function readFolder(
       readings.set(name, { ...known, reuses: known.reuses + 1 });
       continue;
     }
-    // A file removed between the listing and the read shows as unreadable
-    // until the next scan settles it.
     rereads.push(
       readText($, `${folder}/${name}`)
-        .catch(() => undefined)
-        .then((text) => {
-          readings.set(name, { size, mtimeMs, text, reuses: 0 });
+        .then((text): FileText => ({ isRead: true, text }))
+        .catch((): FileText => ({ isRead: false }))
+        .then((content) => {
+          readings.set(name, { size, mtimeMs, content, reuses: 0 });
         }),
     );
   }
   await Promise.all(rereads);
-  return readings;
+  return { isKnown: true, readings };
 }
 
-// Whether two scans hold the same files with the same text.
 function isSameContent(
   earlier: ReadonlyMap<string, Reading>,
   latest: ReadonlyMap<string, Reading>,
 ): boolean {
   if (earlier.size !== latest.size) return false;
-  for (const [name, { text }] of latest) {
-    if (!earlier.has(name) || earlier.get(name)!.text !== text) return false;
+  const textOf = (content: FileText) => (content.isRead ? content.text : undefined);
+  for (const [name, { content }] of latest) {
+    const known = earlier.get(name);
+    if (known === undefined || textOf(known.content) !== textOf(content)) return false;
   }
   return true;
 }
 
-// The latest stored scan's readings, by file name, the number of scans
-// started, the progress writes in flight, and whether the stored progress is
-// known to show `readings`: startup, timed, and /task-progress scans can
-// overlap, and a write that a later scan overtook can still land.
 type Scans = {
-  readings: Map<string, Reading>;
-  started: number;
-  writing: number;
-  isShown: boolean;
+  storedReadings: Map<string, Reading>;
+  latestTicket: number;
+  writesInFlight: number;
+  isStoredCurrent: boolean;
 };
 
-// Stores the progress `latest` shows, then replaces the readings with it, which
-// the next scan reuses: after a failed write, the next scan finds its content
-// changed and writes again. Scan `ticket` writes neither once a later scan has
-// started, which reads the files afresh; the check runs inside `update`, whose
-// version check retries a write that another one overtook, so the latest
-// scan's progress is the one left stored. With `rebuilds`, it rebuilds the
-// progress, which a stored value from an earlier load may no longer match;
-// otherwise only when the content changed.
+type ScanMode = "reuse-unchanged" | "reread-all";
+
+function isLatest(scans: Scans, ticket: number): boolean {
+  return ticket === scans.latestTicket;
+}
+
+async function store(
+  $: EngineInterface,
+  scans: Scans,
+  ticket: number,
+  next: TaskProgress,
+): Promise<void> {
+  const isWriteInFlight = scans.writesInFlight > 0;
+  const isStored = JSON.stringify(await read($, progress)) === JSON.stringify(next);
+  if (isStored && !isWriteInFlight) return;
+  scans.writesInFlight += 1;
+  try {
+    await update($, progress, (stored) => (isLatest(scans, ticket) ? next : stored));
+  } finally {
+    scans.writesInFlight -= 1;
+    if (!isLatest(scans, ticket)) scans.isStoredCurrent = false;
+  }
+}
+
 async function publish(
   $: EngineInterface,
   scans: Scans,
   ticket: number,
   latest: ReadonlyMap<string, Reading>,
-  rebuilds: boolean,
+  mode: ScanMode,
 ): Promise<void> {
-  if (rebuilds || !scans.isShown || !isSameContent(scans.readings, latest)) {
-    const next = buildProgress(new Map([...latest].map(([name, { text }]) => [name, text])));
-    // An unchanged scan writes nothing, so the pane redraws only on a change.
-    // A write in flight as the read begins may land before its answer
-    // arrives. One that starts later is an overtaken scan's, which writes the
-    // stored value back, or a later scan's, which this one then defers to.
-    const isOverlapped = scans.writing > 0;
-    const isStored = JSON.stringify(await read($, progress)) === JSON.stringify(next);
-    if (!isStored || isOverlapped) {
-      scans.writing += 1;
-      try {
-        await update($, progress, (stored) => (ticket === scans.started ? next : stored));
-      } finally {
-        scans.writing -= 1;
-        // An overtaken write may have landed after the later scan's, so the
-        // next scan rebuilds even for unchanged files.
-        if (ticket !== scans.started) scans.isShown = false;
-      }
-    }
+  const isChanged = !scans.isStoredCurrent || !isSameContent(scans.storedReadings, latest);
+  if (mode === "reread-all" || isChanged) {
+    const files = new Map([...latest].map(([name, { content }]) => [name, content]));
+    await store($, scans, ticket, buildProgress(files));
   }
-  if (ticket !== scans.started) return;
-  scans.readings = new Map(latest);
-  scans.isShown = true;
+  if (!isLatest(scans, ticket)) return;
+  scans.storedReadings = new Map(latest);
+  scans.isStoredCurrent = true;
 }
 
-// A scan that `rereads` reads every file and rebuilds the progress. One whose
-// listing tells nothing leaves the stored progress as it is.
-async function scan($: EngineInterface, scans: Scans, rereads = false): Promise<void> {
-  const ticket = ++scans.started;
-  const latest = await readFolder($, rereads ? new Map() : scans.readings);
-  if (latest === undefined) return;
-  await publish($, scans, ticket, latest, rereads);
+async function startScan(
+  $: EngineInterface,
+  scans: Scans,
+  mode: ScanMode,
+): Promise<{ ticket: number; listing: Listing }> {
+  const ticket = ++scans.latestTicket;
+  const earlier = mode === "reread-all" ? new Map() : scans.storedReadings;
+  return { ticket, listing: await readFolder($, earlier) };
+}
+
+async function scan($: EngineInterface, scans: Scans, mode: ScanMode): Promise<void> {
+  const { ticket, listing } = await startScan($, scans, mode);
+  if (!listing.isKnown) return;
+  await publish($, scans, ticket, listing.readings, mode);
 }
 
 export const register: Register = (on) => {
   const scans: Scans = {
-    readings: new Map(),
-    started: 0,
-    writing: 0,
-    isShown: false,
+    storedReadings: new Map(),
+    latestTicket: 0,
+    writesInFlight: 0,
+    isStoredCurrent: false,
   };
   on("session.start", async ($, e, next) => {
     await $.command.register({
       name: "task-progress",
       description: "Show the agent tasks in action-items/agent-tasks/ and their states in a pane",
     });
-    // The timer and the open request wait on no write, so a failed first
-    // write leaves the next scan to store the progress.
-    $.clock.every(SCAN_MS, () => scan($, scans));
-    const ticket = ++scans.started;
-    const latest = await readFolder($, new Map());
-    if (latest === undefined) return next(e);
+    $.clock.every(SCAN_MS, () => scan($, scans, "reuse-unchanged"));
+    const { ticket, listing } = await startScan($, scans, "reread-all");
+    if (!listing.isKnown) return next(e);
     try {
-      await publish($, scans, ticket, latest, true);
+      await publish($, scans, ticket, listing.readings, "reread-all");
     } finally {
-      if ([...latest.keys()].some(isTaskFile)) void $.ui.open(OPEN);
+      if ([...listing.readings.keys()].some(isTaskFile)) void $.ui.open(OPEN);
     }
     return next(e);
   });
 
   on("command.run", { command: "task-progress" }, async ($) => {
-    // The person asked to look now, so nothing waits for a later scan.
-    await scan($, scans, true);
+    await scan($, scans, "reread-all");
     await $.ui.open(OPEN);
     return { text: "Task progress pane opened." };
   });
 
   on("ui.render", { component: "Pane", requestId: PANE }, async ($, e) => {
     const { Box, Button, Text } = $.ui.resolve(e);
-    const [{ groups }, chosen] = await Promise.all([read($, progress), read($, toggles)]);
+    const [{ groups }, chosen] = await Promise.all([read($, progress), read($, openChoices)]);
     if (groups.length === 0) {
       return <Text dimColor>No agent tasks in {FOLDER}/</Text>;
     }
-    const tapeColumns = e.props.bodyColumns - CARD_EDGE * 2 - INDENT;
+    const countColumns = Math.max(
+      0,
+      ...groups.filter((group) => !group.isUnreadable).map((group) => doneCount(group).length),
+    );
+    const tapeColumns = e.props.bodyColumns - CARD_EDGE * 2 - INDENT - countColumns - COUNT_GAP;
     return (
       <Box flexDirection="column" rowGap={1}>
         {groups.map((group) => {
@@ -300,34 +289,47 @@ export const register: Register = (on) => {
               paddingX={CARD_PADDING}
             >
               <Button key={`group:${group.key}`} plain onPress={() => toggle($, group.key)}>
-                <Text dimColor>{isShown ? "▾" : "▸"}</Text> <Text bold>{group.title}</Text>{" "}
+                <Text bold>{group.title}</Text>
+                {NO_BREAK_SPACE}
+                <Text dimColor>{isShown ? "▾" : "▸"}</Text>
+              </Button>
+              <Box
+                key={`tape:${group.key}`}
+                flexDirection="row"
+                paddingLeft={INDENT}
+                columnGap={COUNT_GAP}
+              >
+                <Box key={`segments:${group.key}`} flexDirection="row" columnGap={gap}>
+                  {widths.map((width, at) => {
+                    const mark = MARKS[group.rows[at]!.marker];
+                    return (
+                      <Text color={mark.color} dimColor={!mark.isHeavy}>
+                        {(mark.isHeavy ? "━" : "─").repeat(width)}
+                      </Text>
+                    );
+                  })}
+                </Box>
                 {group.isUnreadable ? (
                   <Text color="error">unreadable</Text>
                 ) : (
-                  <Text dimColor>{`${group.done}/${group.rows.length}`}</Text>
+                  <Box width={countColumns} flexShrink={0} justifyContent="flex-end">
+                    <Text dimColor>{doneCount(group)}</Text>
+                  </Box>
                 )}
-              </Button>
-              {/* One segment per task in row order, so a closed group still shows where it stands. */}
-              <Box key={`tape:${group.key}`} flexDirection="row" paddingLeft={INDENT} columnGap={gap}>
-                {widths.map((width, at) => {
-                  const mark = MARKS[group.rows[at]!.marker];
-                  return (
-                    <Text color={mark.color} dimColor={!mark.isHeavy}>
-                      {(mark.isHeavy ? "━" : "─").repeat(width)}
-                    </Text>
-                  );
-                })}
               </Box>
               {isShown &&
                 group.rows.flatMap((row) => {
                   const mark = MARKS[row.marker];
                   return [
-                    // A box per column, not leading spaces, so a wrapped title keeps its indent.
                     <Box flexDirection="row" paddingLeft={INDENT}>
                       <Box width={MARK_COLUMN} flexShrink={0}>
                         <Text color={mark.color}>{mark.glyph}</Text>
                       </Box>
-                      <Text dimColor={mark.title === "dim"} bold={mark.title === "bold"}>
+                      <Text
+                        dimColor={mark.title === "dim"}
+                        bold={mark.title === "bold"}
+                        wrap={mark.wrap}
+                      >
                         {row.title}
                       </Text>
                     </Box>,
