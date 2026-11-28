@@ -55,6 +55,26 @@ Run `/refactor-tools:review-changes` on the result when the change warrants a re
 `implement` and `tdd` never commit.
 Review and commit their results yourself.
 
+### Task progress pane
+
+In Claude Code, task executor shows the agent tasks in `action-items/agent-tasks/` under the session working directory in a pane beside the chat.
+
+- The pane opens at session start when the folder holds at least one task file.
+- `/task-progress` opens it at any time, also when the folder is empty or missing.
+- Each `source-map-<slug>.md` gets one group, titled with the spec title from its `# Source map:` heading, with a done count such as `3/5`.
+- A group lists the existing task files that the `Tasks` column of its source map names, in file name order; a task that two source maps name appears in both groups.
+- Task files that no source map names appear in a last `Other tasks` group.
+- Each row shows the first `# ` heading of the task file, or its file name, and one marker: `done`, `running`, `failed`, `ready`, `waiting`, or `invalid`.
+- A pending task is `ready` when every task in its `depends_on` exists and is done, and `waiting` otherwise.
+- A failed row lists its `failure` items below it.
+- A row is `invalid` when its frontmatter is missing or unreadable, or its `state` is missing or unknown.
+- A group with a running or failed task is open, and every other group is closed.
+- Select a group header to open or close the group; the group keeps your choice until the session ends.
+- The pane reads the folder every two seconds and never writes to it.
+
+In a narrow terminal, Claude Code can hold back a pane that opens at session start, and `/task-progress` opens it at any width.
+The pane is tested with Claude Code 2.1.332, and Codex and Pi have no pane.
+
 ### tdd
 
 The `tdd` skill can run on its own for any feature, bug fix, or untested code, using the same loop of failing tests, passing changes, and refactoring.
