@@ -1,14 +1,6 @@
-# Beispiel-Ticket
+# German example ticket
 
-Diese Datei gilt für die Ticketsprache `de`.
-
-Sie dient als Referenz für Ton, Detailgrad und den Unterschied zwischen einem guten Jira-Schnitt und einer Implementierungs-Checkliste.
-Das Beispiel zeigt Ticketqualität, deutsches Sprachregister und Begriffswahl.
-
-Domain-Details nicht wörtlich übernehmen, sofern sie nicht zum aktuellen PRD passen.
-Struktur, ergebnisorientierte Formulierung und Hinweis-Dichte wiederverwenden.
-
-## Beispiel-Ausgabe
+Reuse the structure, phrasing style, and level of detail; the domain details belong to this example.
 
 ```text
 # Rechnungsdokumente aus der Bestellhistorie öffnen
@@ -32,8 +24,8 @@ Als <span style="color:#ff8c00">angemeldeter Bestandskunde</span> m&ouml;chte ic
 <h2 dir="auto" style="color:#00095a; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,'Fira Sans','Droid Sans','Helvetica Neue',sans-serif; font-size:20px; font-weight:500; text-align:start; text-decoration:none">Szenario 2: Fehlerfall ohne Kontextverlust</h2>
 <p dir="auto"><span style="color:#2980b9"><b>Angenommen</b></span> ich betrachte eine eigene Bestellung in der Bestellhistorie oder der Bestelldetailansicht und der externe Abrechnungsdienst ist vor&uuml;bergehend nicht erreichbar</p>
 <p dir="auto"><span style="color:#ff8c00"><b>Wenn</b></span> ich die Rechnung &ouml;ffne</p>
-<p dir="auto"><span style="color:#16a085"><b>Dann</b></span> erhalte ich eine Fehlermeldung mit einer M&ouml;glichkeit zum erneuten Versuch</p>
-<p dir="auto"><span style="color:#27ae60"><b>Und</b></span> meine aktuelle Seite, die gew&auml;hlte Bestellung und bestehende Filter bleiben erhalten</p>
+<p dir="auto"><span style="color:#27ae60"><b>Dann</b></span> erhalte ich eine Fehlermeldung mit einer M&ouml;glichkeit zum erneuten Versuch</p>
+<p dir="auto"><span style="color:#f39c12"><b>Und</b></span> meine aktuelle Seite, die gew&auml;hlte Bestellung und bestehende Filter bleiben erhalten</p>
 </div>
 
 <div class="jePanel_dashed" style="border:1px dashed #b4b4b4; padding:.5em 1em .5em 2.5em">

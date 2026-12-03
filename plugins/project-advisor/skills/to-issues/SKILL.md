@@ -1,61 +1,68 @@
 ---
 name: to-issues
 description: >-
-  Converts PRDs, feature briefs, and Gherkin scenarios into local Jira ticket files in German or English.
-  Use when requirements or an accepted to-spec bundle need Jira stories or backlog items.
+  Converts a PRD, feature brief, Gherkin scenarios, or an accepted `to-spec` bundle into local Jira ticket files.
+  Use when requirements need to become Jira tickets or backlog items.
 argument-hint: "[default|brief] [de|en]"
 ---
 
 # To Issues
 
-Write independently demoable Jira stories for experienced developers in `action-items/jira-issues/`, unless the user chooses another location.
-Write German by default; `en` or an explicit request selects English, regardless of the source language.
+Write Jira tickets for experienced developers.
+Each ticket is a tracer bullet: a thin end-to-end outcome that can be demonstrated on its own.
+Save them in `action-items/jira-issues/` unless the user chooses another location.
+Write the tickets in German unless the user passes `en` or asks for English; the source language has no say.
 
-## Workflow
+## 1. Build the ledger
 
-1. Resolve the source, mode, and language; build the source ledger.
-2. Map the ledger to demoable slices and resolve the applicable approval gate.
-3. Read the drafting references and write one ticket per approved slice.
-4. Validate against the source and format; fix violations and repeat before completion.
+When the source is a `to-spec` bundle, or only its `index.html`, read [to-spec bundles](references/to-spec-bundle.md) first.
 
-Read references only for the current step and selected language.
+List every behavior, constraint, exclusion, dependency, success measure, risk, and open question from the source in a ledger, with requirement IDs where they exist.
+Supplied Gherkin is the functional source of truth.
+Only the requested source adds requirements.
+Repository context may clarify its terms and constraints; examples, evaluation fixtures, and earlier tickets add nothing.
 
-## Intake and slicing
+Ask, in one short round, only about missing decisions whose answers would change the slices.
+Record every other gap as an assumption or open question, and leave it unsettled.
 
-Recognize `default` and `brief` as mode arguments, and `de` and `en` as language arguments.
-Otherwise infer `default` for a full PRD or accepted `to-spec` bundle and `brief` for unpackaged requirements.
+Done when every source item is in the ledger and no unanswered question could change the slices.
 
-Use the reference for the selected source:
+## 2. Slice
 
-- [Default intake](references/default-source-intake.md) for a PRD or accepted bundle.
-- [Brief intake](references/brief-mode-intake.md) for a feature brief, rough planning prose, or scenarios.
+- Group requirements that produce one demoable outcome, and split a slice that carries unrelated behavior.
+- Fold API, database, UI, migration, test, and architecture work into the outcome that needs it.
+- Carry a shared constraint into every slice it governs.
+- Name a predecessor only when the slice cannot be built or verified without it.
+- Order slices by prerequisite, then by earliest useful outcome.
 
-Maintain a source ledger covering behavior, constraints, exclusions, dependencies, uncertainty, success measures, and traceability.
-Keep the requested input as the requirements source; templates, examples, evaluation fixtures, and previous output supply no additional product requirements.
-Treat supplied Gherkin scenarios as the functional source of truth.
-Consult repository context when it resolves terminology or constraints grounded in the source.
+The mode decides whether the breakdown needs approval.
+Without a mode argument, use `default` for a PRD or `to-spec` bundle and `brief` for anything less formal.
 
-Use [slice design](references/slice-design-checklist.md) to define outcomes, dependencies, planning classifications, and any required approval.
-Proceed once the requirements support stable slices and the applicable approval is resolved.
+- `default`: present the breakdown and wait for approval, unless the user has already approved it or asked for the files directly.
+- `brief`: continue to writing, unless the user asked to review the breakdown.
 
-## Drafting
+A breakdown lists each slice's title, type, predecessors, and covered requirements.
+The type is `HITL` when the slice needs an unresolved product, design, architecture, policy, or compliance decision, and `AFK` otherwise.
 
-Read these references before drafting the approved slices:
+Done when every deliverable requirement maps to a slice and any required approval is given.
 
-- [Ticket content](references/ticket-writing-checklist.md): outcomes, acceptance cases, inherited behavior, success measures, and notes.
-- [Ticket prose](references/ticket-prose.md): wording and preservation of source meaning.
-- [Jira structure](references/jira-issue-template.md): panels, styles, and section order.
-- For German: [language](references/language-de.md) and [raw template](references/jira-template-de.md).
-- For English: [language](references/language-en.md) and [raw template](references/jira-template-en.md).
+## 3. Write the tickets
 
-Consult the selected language's example only when phrasing or ticket shape remains uncertain: [German](references/example-ticket-de.md) or [English](references/example-ticket-en.md).
-Create one file per approved slice in dependency order, using names such as `01-short-slice-title.md`.
+Read these before the first ticket:
 
-## Validate and complete
+- [Ticket writing](references/ticket-writing.md): content, scenarios, notes, and prose.
+- [Jira structure](references/jira-issue-template.md): rules shared by both templates.
+- German: [language](references/language-de.md) and [template](references/jira-template-de.md).
+- English: [language](references/language-en.md) and [template](references/jira-template-en.md).
 
-Compare each draft with the source ledger: every behavior and boundary must be covered by acceptance, relevant notes, another mapped ticket, or an explicit exclusion.
-Check in both directions for omitted requirements and claims absent from the source.
-Check each ticket against the content checklist, prose rules, Jira structure, raw template, and selected language gate.
-Fix violations and repeat these checks until none remain, then save the complete ticket set.
-Report filenames, delivery order, material assumptions, and open questions.
-If a decision blocks progress, ask for that decision.
+When ticket shape or phrasing is still unclear, read the worked example in [German](references/example-ticket-de.md) or [English](references/example-ticket-en.md).
+
+Write one file per slice, numbered in delivery order, such as `01-short-slice-title.md`.
+
+## 4. Check the tickets
+
+Compare the saved tickets with the ledger in both directions, then with every rule in the references you read for step 3.
+Fix each violation and check again.
+
+Done when every ledger item appears in a ticket or is a deliberate exclusion, every ticket claim traces to the ledger, and no rule is violated.
+Report the files in delivery order, material assumptions, and open questions.

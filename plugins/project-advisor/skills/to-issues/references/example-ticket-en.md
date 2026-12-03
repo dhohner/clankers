@@ -1,14 +1,6 @@
-# Example Ticket
+# English example ticket
 
-This file applies to ticket language `en`.
-
-It is a reference for tone, level of detail, and the difference between a good Jira slice and an implementation checklist.
-This example demonstrates ticket quality, English register, and term choices.
-
-Do not copy the domain details unless they fit the PRD at hand.
-Reuse the structure, the outcome-oriented phrasing, and the note density.
-
-## Example output
+Reuse the structure, phrasing style, and level of detail; the domain details belong to this example.
 
 ```text
 # Open invoice documents from the order history
@@ -32,8 +24,8 @@ As a <span style="color:#ff8c00">signed-in returning customer</span> I want <spa
 <h2 dir="auto" style="color:#00095a; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,'Fira Sans','Droid Sans','Helvetica Neue',sans-serif; font-size:20px; font-weight:500; text-align:start; text-decoration:none">Scenario 2: Failure without losing context</h2>
 <p dir="auto"><span style="color:#2980b9"><b>Given</b></span> I am looking at one of my own orders in the order history or the order detail view and the external billing provider is temporarily unreachable</p>
 <p dir="auto"><span style="color:#ff8c00"><b>When</b></span> I open the invoice</p>
-<p dir="auto"><span style="color:#16a085"><b>Then</b></span> I get an error message with a way to try again</p>
-<p dir="auto"><span style="color:#27ae60"><b>And</b></span> my current page, the order I picked, and the filters I set are still there</p>
+<p dir="auto"><span style="color:#27ae60"><b>Then</b></span> I get an error message with a way to try again</p>
+<p dir="auto"><span style="color:#f39c12"><b>And</b></span> my current page, the order I picked, and the filters I set are still there</p>
 </div>
 
 <div class="jePanel_dashed" style="border:1px dashed #b4b4b4; padding:.5em 1em .5em 2.5em">

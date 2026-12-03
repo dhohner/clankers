@@ -1,11 +1,7 @@
 # German Jira template
 
-Use this block for ticket language `de` and apply every shared structural rule.
-
-## German block (`de`)
-
 ```text
-# <Slice title>
+# <ticket title>
 
 <h2 dir="auto" style="color:#00095a; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,'Fira Sans','Droid Sans','Helvetica Neue',sans-serif; font-size:20px; font-weight:500; text-align:start; text-decoration:none">
 Als <span style="color:#ff8c00"><persona></span> m&ouml;chte ich <span style="color:#008000"><capability></span> damit <span style="color:#2980b9"><benefit></span>
@@ -27,8 +23,8 @@ Als <span style="color:#ff8c00"><persona></span> m&ouml;chte ich <span style="co
 <h2 dir="auto" style="color:#00095a; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,'Fira Sans','Droid Sans','Helvetica Neue',sans-serif; font-size:20px; font-weight:500; text-align:start; text-decoration:none">Szenario 2: <scenario name></h2>
 <p dir="auto"><span style="color:#2980b9"><b>Angenommen</b></span> ...</p>
 <p dir="auto"><span style="color:#ff8c00"><b>Wenn</b></span> ...</p>
-<p dir="auto"><span style="color:#16a085"><b>Dann</b></span> ...</p>
-<p dir="auto"><span style="color:#27ae60"><b>Und</b></span> ...</p>
+<p dir="auto"><span style="color:#27ae60"><b>Dann</b></span> ...</p>
+<p dir="auto"><span style="color:#f39c12"><b>Und</b></span> ...</p>
 </div>
 
 <div class="jePanel_idea" style="border:1px solid #d4d39e; padding:.5em 1em .5em 2.5em">
@@ -36,13 +32,9 @@ Als <span style="color:#ff8c00"><persona></span> m&ouml;chte ich <span style="co
 </div>
 
 <ul>
-<li><b>Was umgesetzt werden soll:</b> Beschreibe das Verhalten des Schnitts &uuml;ber die relevanten Systemgrenzen, das erwartete Ergebnis und wichtige Randbedingungen.
-Halte die Beschreibung knapp und ohne PRD, Briefing oder Quellmaterial verst&auml;ndlich.
-Beschreibe das Ergebnis; &uuml;berlasse die Implementierungsreihenfolge dem Entwicklungsteam.</li>
-<li><b>Blockiert durch:</b> <Titel oder Dateiname des erforderlichen Vorg&auml;nger-Slices></li>
-<li><b>Technische Hinweise:</b> Optional.
-Halte nur essenziellen Kontext, Schnittstellen oder verborgene Randbedingungen fest, die einem erfahrenen Entwickler bei der Umsetzung helfen.
-Beschr&auml;nke die Hinweise auf Vorgaben; &uuml;berlasse Aufgabenlisten und Agent-Anweisungen dem Entwicklungsteam.</li>
+<li><b>Was umgesetzt werden soll:</b> <outcome and important limits></li>
+<li><b>Blockiert durch:</b> <title of the predecessor ticket></li>
+<li><b>Technische Hinweise:</b> ...</li>
 <li><b>Annahmen:</b>
 <ul>
 <li>...</li>

@@ -21,7 +21,7 @@ Use `brief` mode for planning prose or feature briefs that are not packaged as `
 2. Checks repository terminology, workflow names, role names, interface labels, and constraints that need explanation when the source is ambiguous or explicitly refers to repository context.
 3. Uses `blocks.requirements`, `blocks.testing_strategy`, and traceability links as the main PRD source.
    It splits the PRD or feature brief into thin vertical slices, each covering a complete flow that can be demonstrated on its own.
-4. Runs a full approval loop in `default` mode and asks only for necessary clarification in `brief` mode.
+4. Asks you to approve the breakdown in `default` mode, and asks only for necessary clarification in `brief` mode.
 5. Writes one Markdown file per slice into `action-items/jira-issues/`.
 
 ## Modes
@@ -30,7 +30,7 @@ You can supply the two arguments independently and in any order.
 
 | Argument | Values | Default | Effect |
 | --- | --- | --- | --- |
-| Source mode | `default`, `brief` | `default` | `default` reads a full PRD or accepted `to-spec` bundle and runs the breakdown approval loop; `brief` reads planning prose or a feature brief and asks only about decisions that change the slices |
+| Mode | `default`, `brief` | `default` for a PRD or `to-spec` bundle, otherwise `brief` | `default` asks you to approve the breakdown before writing; `brief` writes directly and asks only about decisions that change the slices |
 | Ticket language | `de`, `en` | `de` | Sets the language of the tickets, including the panel headers, Gherkin keywords, and note labels |
 
 The PRD, brief, and repository language never select the ticket language.
@@ -69,27 +69,13 @@ A term the team keeps in German, such as `Freigabe`, stays German inside the Eng
 
 `references/language-de.md` and `references/language-en.md` define the full rule for their language.
 
-Use `references/ticket-prose.md` when drafting and reviewing tickets in either language.
-It explains how to remove rhetorical padding, repetition, inflated claims, and decorative formatting while preserving source requirements, established names, and the Jira template.
+## Files
 
-## Bundled references
-
-- `references/jira-issue-template.md` contains the shared formatting rules.
-- `references/jira-template-de.md` and `references/jira-template-en.md` contain each language's authoritative HTML template for Jira.
-- `references/language-de.md` and `references/language-en.md` define register, wording, fixed labels, and the review gate for each language.
-- `references/example-ticket-de.md` and `references/example-ticket-en.md` contain fully worked sample tickets that demonstrate the expected phrasing and level of detail.
-- `references/default-source-intake.md` contains source precedence, PRD extraction, HTML fallback, and rules for taking shortcuts in default mode.
-- `references/brief-mode-intake.md` keeps `brief` mode from turning into a full PRD interview.
-- `references/slice-design-checklist.md` defines the criteria for a vertical slice and explains how to handle dependencies.
-- `references/ticket-writing-checklist.md` keeps ticket content, scenario phrasing, and note density consistent across both languages.
-- `references/ticket-prose.md` contains shared prose guidance and German and English examples.
-
-## File structure
-
-The skill directory contains:
-
-- `SKILL.md` handles triggering, mode and language selection, phase gates, and the overall process.
-- `references/` holds guidance for intake, slice design, writing rules, wording for each language, and the Jira HTML template.
+- `SKILL.md` holds the workflow: source ledger, slicing, approval, writing, and checks.
+- `references/to-spec-bundle.md` explains how to read a `to-spec` bundle.
+- `references/ticket-writing.md` defines ticket content, scenarios, notes, and prose for both languages.
+- `references/jira-issue-template.md` holds the structural rules that both Jira templates share.
+- `references/jira-template-*.md`, `references/language-*.md`, and `references/example-ticket-*.md` hold the template, wording rules, and a worked example for each language.
 - `evals/` contains realistic prompts and expectations for regression checks in both languages.
 
 ## Author
