@@ -1,0 +1,60 @@
+{
+  "name": "task-executor",
+  "private": true,
+  "description": "Pi panel with agent task progress, and the implement and tdd skills.",
+  "type": "module",
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
+  },
+  "peerDependenciesMeta": {
+    "@earendil-works/pi-coding-agent": {
+      "optional": true
+    },
+    "@earendil-works/pi-tui": {
+      "optional": true
+    }
+  },
+  "pi": {
+    "extensions": [
+      "./pi/extension.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "files": [
+    ".claude-plugin/plugin.json",
+    ".codex-plugin/plugin.json",
+    "README.md",
+    "assets/icon.svg",
+    "assets/workflow.svg",
+    "hooks/hooks.json",
+    "hooks/pane/group-card.tsx",
+    "hooks/pane/marks.ts",
+    "hooks/pane/tape.ts",
+    "hooks/pane/task-pane.tsx",
+    "hooks/progress/build-progress.ts",
+    "hooks/progress/frontmatter.ts",
+    "hooks/progress/markdown.ts",
+    "hooks/progress/source-map.ts",
+    "hooks/progress/task-folder.ts",
+    "hooks/progress/task.ts",
+    "hooks/register.tsx",
+    "hooks/scanner/read-folder.ts",
+    "hooks/scanner/read-text.ts",
+    "hooks/scanner/scanner.ts",
+    "hooks/scanner/timing.ts",
+    "hooks/state.ts",
+    "pi/draw-groups.ts",
+    "pi/extension.ts",
+    "pi/panel.ts",
+    "pi/read-task-folder.ts",
+    "skills/implement/SKILL.md",
+    "skills/tdd/SKILL.md",
+    "skills/tdd/references/mocking.md",
+    "skills/tdd/references/mutation-check.md",
+    "skills/tdd/references/test-quality.md",
+    "types/index.d.ts"
+  ]
+}

@@ -232,6 +232,7 @@
     "plugins/task-executor/hooks/hooks.json",
     "plugins/task-executor/hooks/pane/group-card.tsx",
     "plugins/task-executor/hooks/pane/marks.ts",
+    "plugins/task-executor/hooks/pane/tape.ts",
     "plugins/task-executor/hooks/pane/task-pane.tsx",
     "plugins/task-executor/hooks/progress/build-progress.ts",
     "plugins/task-executor/hooks/progress/frontmatter.ts",
@@ -245,6 +246,11 @@
     "plugins/task-executor/hooks/scanner/scanner.ts",
     "plugins/task-executor/hooks/scanner/timing.ts",
     "plugins/task-executor/hooks/state.ts",
+    "plugins/task-executor/package.json",
+    "plugins/task-executor/pi/draw-groups.ts",
+    "plugins/task-executor/pi/extension.ts",
+    "plugins/task-executor/pi/panel.ts",
+    "plugins/task-executor/pi/read-task-folder.ts",
     "plugins/task-executor/skills/implement/SKILL.md",
     "plugins/task-executor/skills/tdd/SKILL.md",
     "plugins/task-executor/skills/tdd/references/mocking.md",
@@ -253,7 +259,7 @@
     "plugins/task-executor/types/index.d.ts",
     "pnpm-workspace.yaml"
   ],
-  "packageManager": "pnpm@12.16.1+sha512.091d1dee7927575661b25dab3c2ae31cafc1c54d6b71ed6a6600cf0c1cb10434a447eae14015f1b23e2e6bedeed79df94a932e2164d2832280dce3fb32f656d1",
+  "packageManager": "pnpm@12.26.0+sha512.5b4e5e08e703dcbc8bfe091e747d1cf70b3449d96da39137b050cb4904f3eaa4ce3cf9e45fb09a3290a64f03d8e8b370f95b90ef9a937fd00fb39f83348345a9",
   "dependencies": {
     "proper-lockfile": "^4.1.2",
     "yaml": "^2.9.1"

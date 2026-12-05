@@ -10,7 +10,7 @@ import type { EngineInterface } from "claude-code";
 
 import type { TaskProgress } from "../../types";
 import { buildProgress } from "../progress/build-progress";
-import type { FileText } from "../progress/task-folder";
+import { isSameFiles } from "../progress/task-folder";
 import { readProgress, updateProgress } from "../state";
 import { readFolder } from "./read-folder";
 import type { Reading } from "./read-folder";
@@ -74,7 +74,7 @@ export async function publishScan(
     mode === "reuse-unchanged" &&
     scanner.isStoredCurrent &&
     scanner.writesInFlight === 0 &&
-    isSameContent(scanner.storedReadings, readings);
+    isSameFiles(scanner.storedReadings, readings, (reading) => reading.content);
   if (!isCurrent) {
     const files = new Map([...readings].map(([name, { content }]) => [name, content]));
     await store($, scanner, ticket, buildProgress(files));
@@ -106,17 +106,4 @@ async function store(
     scanner.writesInFlight -= 1;
     if (!isLatest(scanner, ticket)) scanner.isStoredCurrent = false;
   }
-}
-
-function isSameContent(
-  earlier: ReadonlyMap<string, Reading>,
-  latest: ReadonlyMap<string, Reading>,
-): boolean {
-  if (earlier.size !== latest.size) return false;
-  const textOf = (content: FileText) => (content.isRead ? content.text : undefined);
-  for (const [name, { content }] of latest) {
-    const known = earlier.get(name);
-    if (known === undefined || textOf(known.content) !== textOf(content)) return false;
-  }
-  return true;
 }

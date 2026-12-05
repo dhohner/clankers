@@ -1,13 +1,14 @@
-import type { ThemeKey } from "claude-code";
-
 import type { TaskGroup, TaskMarker } from "../../types";
+
+// The theme colors the marks use, which both Claude Code and Pi can show.
+export type MarkColor = "success" | "warning" | "error" | "suggestion" | "inactive";
 
 // How a task with this marker draws: its row glyph, the color of the glyph and
 // of its tape segment, a heavy or a light segment, and its row title's emphasis
 // and wrapping.
 type MarkStyle = {
   glyph: string;
-  color: ThemeKey;
+  color: MarkColor;
   isHeavy: boolean;
   title: "dim" | "bold" | "plain";
   wrap: "truncate-end" | "wrap";
@@ -23,7 +24,7 @@ export const MARKS: Record<TaskMarker, MarkStyle> = {
 };
 
 // A card's border shows a failure first, then work under way, then a finished group.
-export function cardColor(group: TaskGroup): ThemeKey {
+export function cardColor(group: TaskGroup): MarkColor {
   const markers = new Set(group.rows.map((row) => row.marker));
   if (group.isUnreadable || markers.has("failed") || markers.has("invalid")) return "error";
   if (markers.has("running")) return "warning";

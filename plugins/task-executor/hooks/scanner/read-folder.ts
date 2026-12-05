@@ -1,6 +1,6 @@
 import type { EngineInterface } from "claude-code";
 
-import { TASK_FOLDER, isSourceMapFile, isTaskFile } from "../progress/task-folder";
+import { TASK_FOLDER, isProgressFile } from "../progress/task-folder";
 import type { FileText } from "../progress/task-folder";
 import { readText } from "./read-text";
 import { MAX_REUSES } from "./timing";
@@ -31,7 +31,7 @@ export async function readFolder(
   }
   const rereads: Promise<void>[] = [];
   for (const { name, kind, size, mtimeMs } of entries) {
-    if (kind !== "file" || !(isTaskFile(name) || isSourceMapFile(name))) continue;
+    if (kind !== "file" || !isProgressFile(name)) continue;
     const known = earlier.get(name);
     if (known !== undefined && isReusable(known, size, mtimeMs)) {
       readings.set(name, { ...known, reuses: known.reuses + 1 });

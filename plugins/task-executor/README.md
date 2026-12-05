@@ -90,7 +90,28 @@ In Claude Code, task executor shows the agent tasks in `action-items/agent-tasks
 - When a read of the folder fails while the folder still exists, the pane keeps the tasks it shows.
 
 In a narrow terminal, Claude Code can hold back a pane that opens at session start, and `/task-progress` opens it at any width.
-The pane is tested with Claude Code 2.1.332, and Codex and Pi have no pane.
+The pane is tested with Claude Code 2.1.332.
+Pi has a [panel](#task-progress-panel-in-pi) instead, and Codex has neither.
+
+### Task progress panel in Pi
+
+In Pi 1.7.0 or later, a floating panel at the right edge of the terminal shows the same groups, markers, done counts, and failure items.
+Install it from a local checkout:
+
+```sh
+pi install ./plugins/task-executor
+```
+
+- The panel reads `action-items/agent-tasks/` under the folder where the Pi session runs, every two seconds, and never writes to it.
+- The panel opens at each session start, also after `/new`, `/resume`, and `/reload`, when the folder holds at least one task file, and the editor keeps the keyboard.
+- A panel that opened at session start shows only while the terminal is at least 120 columns wide, and appears or hides when a resize crosses that width.
+- `/task-progress` opens the panel at any time, also when the folder is empty or missing, and from then on the panel shows at any width.
+- It is 48 columns wide, or as wide as a narrower terminal, and in fullscreen mode it ends above the editor.
+- A group with a running or failed task is open, and every other group is closed.
+- `/task-progress` gives the panel the keyboard, also when the panel is already open.
+- Escape returns the keyboard to the editor and keeps the panel open, and `q` closes the panel.
+- A list that is taller than the panel is cut at the bottom.
+- The panel exists only in Pi's interactive terminal mode.
 
 ### tdd
 
@@ -140,7 +161,7 @@ From a local checkout, install task executor:
 pi install ./plugins/task-executor
 ```
 
-The package exposes `implement` and `tdd` through Pi's installed skill catalog.
+The package exposes `implement` and `tdd` through Pi's installed skill catalog, and adds the [task progress panel](#task-progress-panel-in-pi).
 
 ## Learn more
 

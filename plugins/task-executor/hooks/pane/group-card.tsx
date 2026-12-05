@@ -6,18 +6,19 @@ import type { ElementTable } from "claude-code";
 
 import type { TaskGroup, TaskRow } from "../../types";
 import { MARKS, cardColor } from "./marks";
+import {
+  CARD_EDGE,
+  COUNT_GAP,
+  INDENT,
+  MARK_COLUMN,
+  doneCount,
+  segmentWidths,
+  tapeColumns,
+} from "./tape";
 
-const INDENT = 2;
-const MARK_COLUMN = 2;
-const COUNT_GAP = 1;
-const CARD_PADDING = 1;
-// The columns a card's border and padding take on each side.
-const CARD_EDGE = 1 + CARD_PADDING;
+// A card's padding, inside its one column border.
+const CARD_PADDING = CARD_EDGE - 1;
 const NO_BREAK_SPACE = " ";
-
-export function doneCount(group: TaskGroup): string {
-  return `${group.done}/${group.rows.length}`;
-}
 
 type GroupCardProps = {
   ui: ElementTable;
@@ -38,7 +39,6 @@ export function GroupCard({
   onToggle,
 }: GroupCardProps) {
   const { Box, Button, Text } = ui;
-  const tapeColumns = bodyColumns - CARD_EDGE * 2 - INDENT - countColumns - COUNT_GAP;
   return (
     <Box
       flexDirection="column"
@@ -51,7 +51,12 @@ export function GroupCard({
         {NO_BREAK_SPACE}
         <Text dimColor>{isOpen ? "▾" : "▸"}</Text>
       </Button>
-      <Tape ui={ui} group={group} columns={tapeColumns} countColumns={countColumns} />
+      <Tape
+        ui={ui}
+        group={group}
+        columns={tapeColumns(bodyColumns, countColumns)}
+        countColumns={countColumns}
+      />
       {isOpen &&
         group.rows.flatMap((row) => [
           <TaskLine ui={ui} row={row} />,
@@ -89,19 +94,6 @@ function Tape({ ui, group, columns, countColumns }: TapeProps) {
       )}
     </Box>
   );
-}
-
-// Splits `columns` among `count` segments, the first ones a column wider when
-// it does not divide evenly, with a one column gap between segments where
-// there is room for it.
-function segmentWidths(count: number, columns: number): { widths: number[]; gap: number } {
-  if (count === 0 || columns <= 0) return { widths: [], gap: 0 };
-  if (count > columns) return { widths: Array<number>(columns).fill(1), gap: 0 };
-  const gap = count * 2 - 1 <= columns ? 1 : 0;
-  const room = columns - gap * (count - 1);
-  const base = Math.floor(room / count);
-  const extra = room - base * count;
-  return { widths: Array.from({ length: count }, (_, at) => base + (at < extra ? 1 : 0)), gap };
 }
 
 function TaskLine({ ui, row }: { ui: ElementTable; row: TaskRow }) {

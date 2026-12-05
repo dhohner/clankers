@@ -1,10 +1,11 @@
 import type { ElementTable } from "claude-code";
 
 import type { TaskGroup } from "../../types";
-import { TASK_FOLDER } from "../progress/task-folder";
+import { NO_TASKS_MESSAGE } from "../progress/task-folder";
 import { isOpen } from "../state";
 import type { OpenChoices } from "../state";
-import { GroupCard, doneCount } from "./group-card";
+import { GroupCard } from "./group-card";
+import { countWidth } from "./tape";
 
 type TaskPaneProps = {
   ui: ElementTable;
@@ -17,12 +18,9 @@ type TaskPaneProps = {
 export function TaskPane({ ui, groups, openChoices, bodyColumns, onToggle }: TaskPaneProps) {
   const { Box, Text } = ui;
   if (groups.length === 0) {
-    return <Text dimColor>No agent tasks in {TASK_FOLDER}/</Text>;
+    return <Text dimColor>{NO_TASKS_MESSAGE}</Text>;
   }
-  const countColumns = Math.max(
-    0,
-    ...groups.filter((group) => !group.isUnreadable).map((group) => doneCount(group).length),
-  );
+  const countColumns = countWidth(groups);
   return (
     <Box flexDirection="column" rowGap={1}>
       {groups.map((group) => (
