@@ -1,11 +1,13 @@
 import type { Theme } from "@earendil-works/pi-coding-agent";
-import { matchesKey } from "@earendil-works/pi-tui";
+import { Key, matchesKey, visibleWidth } from "@earendil-works/pi-tui";
 import type {
   Component,
   Focusable,
   OverlayHandle,
   TUI,
   TuiAltScreen,
+  TuiMouseEvent,
+  TuiMouseEventResult,
 } from "@earendil-works/pi-tui";
 
 import { buildProgress } from "../hooks/progress/build-progress";
@@ -13,12 +15,17 @@ import { NO_TASKS_MESSAGE, isSameFiles } from "../hooks/progress/task-folder";
 import type { FileText } from "../hooks/progress/task-folder";
 import { SCAN_MS } from "../hooks/scanner/timing";
 import type { TaskGroup } from "../types";
-import { drawGroups } from "./draw-groups";
+import { cardDrawer, drawTitle } from "./draw-groups";
+import type { DrawnGroup } from "./draw-groups";
+import type { GroupChoices } from "./group-choices";
 import type { readTaskFolder } from "./read-task-folder";
+import { cardLayout, titleAt } from "./title-at";
+import type { CardLayout } from "./title-at";
 
 const TITLE = "Task progress";
 
-const KEYS = "esc editor · q close";
+// The key hints from longest to shortest. The header shows the first that fits beside the title.
+const KEYS = ["↑↓ enter · esc editor · q close", "↑↓ enter · esc · q"];
 
 // A panel that opened by itself shows only from this width, so that it leaves room for the chat.
 const MIN_COLUMNS = 120;
@@ -26,14 +33,35 @@ const MIN_COLUMNS = 120;
 // Both of Pi's renderers have this method, which its TUI type leaves out.
 export type FocusTui = TUI & Pick<TuiAltScreen, "getFocusedComponent">;
 
+// The drawn cards, which Pi asks for on every frame, the first list line of each, and how to draw
+// one of them again.
+type Cards = CardLayout & {
+  width: number;
+  lines: string[];
+  draw: ReturnType<typeof cardDrawer>;
+};
+
+// The selected group and how far the first shown line is below its top border, which is negative
+// while the group starts lower in the panel.
+type Anchor = { key: string; offset: number };
+
 export class TaskPanel implements Component, Focusable {
   #handle: OverlayHandle | undefined;
   // What had the keyboard before the panel took it: the editor.
   #editor: Component | null = null;
   #files: ReadonlyMap<string, FileText> | undefined;
   #groups: TaskGroup[] | undefined;
-  // The drawn cards, which Pi asks for on every frame.
-  #cards: { width: number; lines: string[] } | undefined;
+  #cards: Cards | undefined;
+  // The key of the selected group, which the arrow keys move.
+  #selected: string | undefined;
+  // The first list line that the panel shows, and the width and list lines of the last frame. Keys
+  // can come before the next frame, so they redraw the cards at that width.
+  #top = 0;
+  #width: number | undefined;
+  #listRows = 0;
+  // The cards and first list line of the last frame. A click resolves against what the user saw,
+  // which a key or scan may have changed since. A redraw makes new cards and leaves these as they are.
+  #painted: { cards: Cards; top: number } | undefined;
   #latestTicket = 0;
   readonly #timer = setInterval(() => void this.scan(), SCAN_MS);
 
@@ -44,6 +72,7 @@ export class TaskPanel implements Component, Focusable {
     private readonly close: () => void,
     // Whether the user asked for the panel, rather than session start opening it.
     private isRequested: boolean,
+    private readonly choices: GroupChoices,
   ) {}
 
   // Pi hands over the handle once it shows the panel.
@@ -100,23 +129,108 @@ export class TaskPanel implements Component, Focusable {
     // The timer rescans an idle folder, and a render would repaint the terminal for nothing.
     if (this.#files !== undefined && isSameFiles(this.#files, files, (content) => content)) return;
 
+    const anchor = this.#selectedAnchor();
     this.#files = files;
     this.#groups = buildProgress(files).groups;
+
+    // The selection holds a key, so that a later scan that adds a group above keeps it. When the
+    // selected group is gone, the panel selects the first one.
+    if (this.#selectedIndex() === undefined) this.#selected = this.#groups[0]?.key;
+
     this.#cards = undefined;
+    this.#restore(anchor);
     this.tui.requestRender();
   }
 
+  // Pi cuts an overlay at the bottom, so the panel draws only the list lines that fit below its title.
   render(width: number): string[] {
-    return [this.#header(width), ...this.#lines(width)].slice(0, this.#freeRows());
+    const rows = this.#freeRows();
+    const listRows = Math.max(0, rows - 1);
+
+    // A new width wraps the cards anew, and fewer rows end the list sooner, which can each move the
+    // selected group out of the panel.
+    const isResized =
+      this.#width !== undefined && (width !== this.#width || listRows !== this.#listRows);
+
+    const anchor = isResized ? this.#selectedAnchor() : undefined;
+    this.#width = width;
+    this.#listRows = listRows;
+    this.#restore(anchor);
+
+    // Before the first scan the list is empty, and a scan that finds no groups shows a message.
+    const cards = this.#groups?.length ? this.#draw(width) : undefined;
+
+    const lines =
+      cards?.lines ?? (this.#groups === undefined ? [] : [this.theme.fg("dim", NO_TASKS_MESSAGE)]);
+
+    this.#top = Math.max(0, Math.min(this.#top, lines.length - this.#listRows));
+    this.#painted = cards === undefined ? undefined : { cards, top: this.#top };
+
+    const shown = lines.slice(this.#top, this.#top + this.#listRows);
+    this.#markSelected(shown, width);
+
+    return [this.#header(width), ...shown].slice(0, rows);
+  }
+
+  // While the panel has the keyboard, it marks the title of the selected group in the shown lines.
+  // The cards leave the mark out, so that a new selection draws no card again.
+  #markSelected(shown: string[], width: number): void {
+    if (!this.focused) return;
+    const at = this.#selectedIndex();
+
+    if (at === undefined) return;
+    const group = this.#groups![at]!;
+    const span = this.#span(at);
+
+    if (span === undefined) return;
+    const { color } = this.#lastCards()!.drawn[at]!;
+    const title = drawTitle(group, this.theme, width, this.#isOpen(group), true, color);
+
+    for (const [row, line] of title.entries()) {
+      const index = span.start + 1 + row - this.#top;
+
+      if (index >= 0 && index < shown.length) shown[index] = line;
+    }
   }
 
   handleInput(data: string): void {
+    if (matchesKey(data, Key.down)) return this.#move(1);
+
+    if (matchesKey(data, Key.up)) return this.#move(-1);
+
+    if (matchesKey(data, Key.enter)) {
+      const at = this.#selectedIndex();
+
+      if (at !== undefined) this.#toggle(at);
+
+      return;
+    }
+
     const isClosing = matchesKey(data, "q");
 
-    if (!isClosing && !matchesKey(data, "escape")) return;
+    if (!isClosing && !matchesKey(data, Key.escape)) return;
     this.#handle?.unfocus({ target: this.#editor });
 
     if (isClosing) this.close();
+  }
+
+  // Fullscreen mode sends mouse events to the panel, also while the editor has the keyboard.
+  handleMouse(event: TuiMouseEvent): TuiMouseEventResult | undefined {
+    if (event.type !== "click" || event.button !== "left" || this.#painted === undefined) {
+      return undefined;
+    }
+
+    const key = titleAt(this.#painted.cards, this.#painted.top, event.y);
+
+    if (key === undefined) return undefined;
+    const at = this.#indexOf(key);
+
+    // A group that is gone since the frame showed it changes neither the selection nor any group.
+    if (at === undefined) return { handled: true };
+    this.#selected = key;
+    this.#toggle(at);
+
+    return { handled: true };
   }
 
   invalidate(): void {
@@ -128,24 +242,162 @@ export class TaskPanel implements Component, Focusable {
   }
 
   #header(width: number): string {
-    const keys = this.focused ? KEYS : "";
-    const room = Math.max(1, width - TITLE.length);
+    const room = width - TITLE.length;
+    const keys = this.focused ? (KEYS.find((hint) => visibleWidth(hint) < room) ?? "") : "";
 
     return this.theme.bold(TITLE) + this.theme.fg("dim", keys.padStart(room));
   }
 
-  #lines(width: number): string[] {
-    if (this.#groups === undefined) return [];
+  #draw(width: number): Cards {
+    if (this.#cards?.width === width) return this.#cards;
 
-    if (this.#groups.length === 0) {
-      return [this.theme.fg("dim", NO_TASKS_MESSAGE)];
+    const groups = this.#groups ?? [];
+    const draw = cardDrawer(groups, this.theme, width);
+    this.#cards = stackCards(
+      groups.map((group) => draw(group, this.#isOpen(group))),
+      width,
+      draw,
+    );
+
+    return this.#cards;
+  }
+
+  // The cards at the width of the last frame, before the panel's first frame none.
+  #lastCards(): Cards | undefined {
+    if (this.#width === undefined || this.#groups === undefined) return undefined;
+
+    return this.#draw(this.#width);
+  }
+
+  // A group without a choice is open while it holds a running or failed task, as in the Claude Code
+  // pane.
+  #isOpen(group: TaskGroup): boolean {
+    return this.choices.get(group.key) ?? group.hasActivity;
+  }
+
+  // The index of the group with this key, if the list holds it.
+  #indexOf(key: string | undefined): number | undefined {
+    const at = this.#groups?.findIndex((group) => group.key === key) ?? -1;
+
+    return at === -1 ? undefined : at;
+  }
+
+  // The selected group, which is there whenever the list holds a group.
+  #selectedIndex(): number | undefined {
+    return this.#indexOf(this.#selected);
+  }
+
+  #selectedAnchor(): Anchor | undefined {
+    const at = this.#selectedIndex();
+    const span = at === undefined ? undefined : this.#span(at);
+
+    if (this.#selected === undefined || span === undefined) return undefined;
+
+    return { key: this.#selected, offset: this.#top - span.start };
+  }
+
+  // A scan can open or close groups above the selected one, and a new size can wrap or cut them, so
+  // the panel keeps the selected group where the reader saw it. When the group is gone, the panel
+  // shows the group it selects instead.
+  #restore(anchor: Anchor | undefined): void {
+    if (anchor === undefined) return;
+    const at = this.#selectedIndex();
+    const span = at === undefined ? undefined : this.#span(at);
+
+    if (span === undefined) return;
+
+    if (this.#selected !== anchor.key) return this.#reveal(span, 1);
+    this.#top = span.start + anchor.offset;
+
+    // A group that got shorter can end at or above the old offset, and fewer rows can end the list
+    // above the group. A card that fits shows whole, a taller one that the list misses shows from
+    // its start, and otherwise the reader keeps their place up to the card's last full panel.
+    if (span.end - span.start <= this.#listRows) this.#reveal(span, 1);
+    else if (this.#top + this.#listRows <= span.start) this.#top = span.start;
+    else this.#top = Math.min(this.#top, span.end - this.#listRows);
+  }
+
+  // The lines of a group, from its top border to its bottom border, and the line after its title.
+  #span(at: number): { start: number; end: number; titleEnd: number } | undefined {
+    const cards = this.#lastCards();
+    const start = cards?.starts[at];
+
+    if (cards === undefined || start === undefined) return undefined;
+    const { lines, titleRows } = cards.drawn[at]!;
+
+    return { start, end: start + lines.length, titleEnd: start + 1 + titleRows };
+  }
+
+  // An arrow key first scrolls to the rest of the selected group, then selects the next group.
+  #move(step: 1 | -1): void {
+    const at = this.#selectedIndex();
+
+    if (at === undefined) return;
+    const span = this.#span(at);
+
+    if (span === undefined) return;
+    const rows = this.#listRows;
+    const scroll = Math.max(1, Math.floor(rows / 2));
+    const bottom = this.#top + rows;
+
+    if (step === 1 && span.end > bottom) {
+      this.#top = Math.min(this.#top + scroll, span.end - rows);
+    } else if (step === -1 && span.start < this.#top) {
+      this.#top = Math.max(this.#top - scroll, span.start);
+    } else {
+      const next = at + step;
+      const target = this.#span(next);
+
+      if (target === undefined) return;
+      this.#selected = this.#groups?.[next]?.key;
+      this.#reveal(target, step);
     }
 
-    if (this.#cards?.width !== width) {
-      this.#cards = { width, lines: drawGroups(this.#groups, this.theme, width) };
+    this.tui.requestRender();
+  }
+
+  // Scrolls a group into view. A group taller than the panel shows the end that the arrow key
+  // reached first, so that the next presses scroll through it.
+  #reveal({ start, end }: { start: number; end: number }, from: 1 | -1): void {
+    const rows = this.#listRows;
+
+    if (end - start > rows) {
+      this.#top = from === 1 ? start : end - rows;
+    } else if (start < this.#top) {
+      this.#top = start;
+    } else if (end > this.#top + rows) {
+      this.#top = end - rows;
+    }
+  }
+
+  #toggle(at: number): void {
+    const group = this.#groups?.[at];
+
+    if (group === undefined) return;
+    const isOpening = !this.#isOpen(group);
+    this.choices.set(group.key, isOpening);
+
+    // Only the toggled card changes, so the others keep their lines. The panel keeps the cards of the
+    // last frame, which a click resolves against, as they are.
+    if (this.#cards !== undefined) {
+      const { drawn, width, draw } = this.#cards;
+      this.#cards = stackCards(drawn.with(at, draw(group, isOpening)), width, draw);
     }
 
-    return this.#cards.lines;
+    const span = this.#span(at);
+
+    // An opened group shows as much of its card as fits, from its top. A closed group is shorter, and
+    // a scan can move a clicked title below the list after the frame showed it, so the title stays in
+    // view.
+    if (span !== undefined && isOpening) this.#reveal(span, 1);
+    else if (span !== undefined) {
+      if (span.start < this.#top) this.#top = span.start;
+      else if (span.titleEnd > this.#top + this.#listRows) {
+        this.#top = span.titleEnd - this.#listRows;
+      }
+    }
+
+    this.tui.requestRender();
   }
 
   // Fullscreen mode docks every child after the first, the chat, at the bottom of the terminal.
@@ -157,4 +409,8 @@ export class TaskPanel implements Component, Focusable {
 
     return Math.max(0, terminal.rows - docked.reduce((sum, rows) => sum + rows, 0));
   }
+}
+
+function stackCards(drawn: DrawnGroup[], width: number, draw: Cards["draw"]): Cards {
+  return { width, draw, ...cardLayout(drawn), lines: drawn.flatMap(({ lines }) => lines) };
 }

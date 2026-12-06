@@ -4,6 +4,7 @@ import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-a
 
 import { TASK_FOLDER, isTaskFile } from "../hooks/progress/task-folder";
 import type { FileText } from "../hooks/progress/task-folder";
+import { endSessionChoices, sessionChoices } from "./group-choices";
 import { TaskPanel } from "./panel";
 import type { FocusTui } from "./panel";
 import { listTaskFolder, readTaskFolder } from "./read-task-folder";
@@ -41,6 +42,7 @@ export function installTaskProgress(pi: ExtensionAPI, read = readTaskFolder): vo
             done();
           },
           isRequested,
+          sessionChoices(ctx.sessionManager.getSessionId()),
         );
         panel = opened;
 
@@ -77,9 +79,12 @@ export function installTaskProgress(pi: ExtensionAPI, read = readTaskFolder): vo
     if (pendingStart === start) open(ctx, false, files);
   });
 
-  pi.on("session_shutdown", () => {
+  pi.on("session_shutdown", (event, ctx) => {
     pendingStart = undefined;
     panel?.dispose();
+
+    // `/reload` ends no session, so the group choices stay for the extension that Pi loads next.
+    if (event.reason !== "reload") endSessionChoices(ctx.sessionManager.getSessionId());
   });
 
   pi.registerCommand("task-progress", {

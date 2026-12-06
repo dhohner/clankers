@@ -30,39 +30,78 @@ const COLORS: Record<MarkColor, ThemeColor> = {
 
 const INDENT = " ".repeat(INDENT_COLUMNS);
 
-// One card per group, as the Claude Code pane draws them.
-export function drawGroups(groups: TaskGroup[], theme: Theme, width: number): string[] {
+const MARKER = "▶";
+
+// A group's card in its color, whose title takes the rows from 1 up to and including `titleRows`.
+export type DrawnGroup = { key: string; lines: string[]; titleRows: number; color: ThemeColor };
+
+// Draws one group's card, as the Claude Code pane draws it, with no group marked as selected. The
+// done counts of all `groups` end in one column, so a card drawn again lines up with the others.
+export function cardDrawer(
+  groups: TaskGroup[],
+  theme: Theme,
+  width: number,
+): (group: TaskGroup, isOpen: boolean) => DrawnGroup {
   const countColumns = countWidth(groups);
-  const columns = Math.max(1, width - CARD_EDGE * 2);
+  const columns = cardColumns(width);
   const tapeWidth = tapeColumns(width, countColumns);
 
-  return groups.flatMap((group) => {
+  return (group, open) => {
     const tape = group.isUnreadable
       ? theme.fg("error", "unreadable")
       : `${drawTape(group, theme, tapeWidth)}${" ".repeat(COUNT_GAP)}${theme.fg("dim", doneCount(group).padStart(countColumns))}`;
 
-    const lines = [
-      ...wrapTextWithAnsi(
-        `${theme.bold(replaceControlCharacters(group.title))} ${theme.fg("dim", group.hasActivity ? "▾" : "▸")}`,
-        columns,
-      ),
+    const color = COLORS[cardColor(group)];
+    const title = drawTitle(group, theme, width, open, false, color);
+    const edge = theme.fg(color, "│");
+    const rule = "─".repeat(columns + 2);
+
+    const body = [
       INDENT + tape,
-      ...(group.hasActivity ? group.rows.flatMap((row) => drawRow(row, theme, columns)) : []),
+      ...(open ? group.rows.flatMap((row) => drawRow(row, theme, columns)) : []),
     ];
 
-    return drawCard(lines, theme, COLORS[cardColor(group)], columns);
-  });
+    return {
+      key: group.key,
+      lines: [
+        theme.fg(color, `╭${rule}╮`),
+        ...title,
+        ...body.map((line) => edged(line, edge, edge, columns)),
+        theme.fg(color, `╰${rule}╯`),
+      ],
+      titleRows: title.length,
+      color,
+    };
+  };
 }
 
-function drawCard(lines: string[], theme: Theme, color: ThemeColor, columns: number): string[] {
+// The title rows of a group's card between its edges in the card's color. The selected title shows in inverse video,
+// which a terminal without styles leaves out, so there a marker takes the place of the left edge of
+// each title row.
+export function drawTitle(
+  group: TaskGroup,
+  theme: Theme,
+  width: number,
+  isOpen: boolean,
+  isSelected: boolean,
+  color: ThemeColor,
+): string[] {
+  const columns = cardColumns(width);
+  const name = replaceControlCharacters(group.title);
+  const shown = isSelected ? theme.inverse(name) : name;
   const edge = theme.fg(color, "│");
-  const rule = "─".repeat(columns + 2);
+  const lead = isSelected && shown === name ? MARKER : edge;
 
-  return [
-    theme.fg(color, `╭${rule}╮`),
-    ...lines.map((line) => `${edge} ${truncateToWidth(line, columns, "…", true)} ${edge}`),
-    theme.fg(color, `╰${rule}╯`),
-  ];
+  return wrapTextWithAnsi(
+    `${theme.bold(shown)} ${theme.fg("dim", isOpen ? "▾" : "▸")}`,
+    columns,
+  ).map((line) => edged(line, lead, edge, columns));
+}
+
+const cardColumns = (width: number) => Math.max(1, width - CARD_EDGE * 2);
+
+function edged(line: string, left: string, right: string, columns: number): string {
+  return `${left} ${truncateToWidth(line, columns, "…", true)} ${right}`;
 }
 
 // One segment per task in row order, padded to `columns`.

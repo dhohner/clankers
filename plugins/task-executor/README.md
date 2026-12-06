@@ -107,10 +107,15 @@ pi install ./plugins/task-executor
 - A panel that opened at session start shows only while the terminal is at least 120 columns wide, and appears or hides when a resize crosses that width.
 - `/task-progress` opens the panel at any time, also when the folder is empty or missing, and from then on the panel shows at any width.
 - It is 48 columns wide, or as wide as a narrower terminal, and in fullscreen mode it ends above the editor.
-- A group with a running or failed task is open, and every other group is closed.
+- Until you choose otherwise, a group with a running or failed task is open, and every other group is closed.
 - `/task-progress` gives the panel the keyboard, also when the panel is already open.
+- While the panel has the keyboard, it shows the title of the selected group in inverse video, and in a terminal without styles, such as with `FORCE_COLOR=0`, it puts `▶` in place of the card's left edge beside that title.
+- Up and Down select the previous or next group and scroll the list.
+- When an open group is taller than the panel, Up and Down first scroll through the rest of the group by half the visible list height per press, rounded down, with a minimum of one row, and the next press selects the next group.
+- Enter opens or closes the selected group, and a group that opens shows its whole card when it fits in the panel, and otherwise its title and as many of its first tasks as fit.
+- In fullscreen mode, a click on a group title opens or closes the group, also while the editor has the keyboard.
+- A group keeps your choice until the session ends, also after `/reload`, and the panel stores the choice nowhere on disk.
 - Escape returns the keyboard to the editor and keeps the panel open, and `q` closes the panel.
-- A list that is taller than the panel is cut at the bottom.
 - The panel exists only in Pi's interactive terminal mode.
 
 ### tdd
