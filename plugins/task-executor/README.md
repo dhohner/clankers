@@ -67,7 +67,9 @@ Review and commit their results yourself.
 
 ### Task progress pane
 
-In Claude Code, task executor shows the agent tasks in `action-items/agent-tasks/` under the session's project root in a pane beside the chat, also after a shell `cd` into a subdirectory.
+In Claude Code, task executor shows the agent tasks in `action-items/agent-tasks/` in a pane beside the chat.
+Inside a working copy, the folder sits under the copy's root and stays the same after a shell `cd` or a move of the project root into a subdirectory.
+Outside a working copy, the folder sits under the session's project root and stays the same after a shell `cd`.
 
 - The pane opens at session start when the folder holds at least one task file.
 - `/task-progress` opens it at any time, also when the folder is empty or missing.

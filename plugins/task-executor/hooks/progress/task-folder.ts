@@ -1,7 +1,7 @@
 // What the task folder holds: where it is, which of its files the pane reads,
 // and what reading one of them gave.
 
-// The folder under the session's project root.
+// The folder's path relative to a root, which each caller chooses.
 export const TASK_FOLDER = "action-items/agent-tasks";
 
 export const NO_TASKS_MESSAGE = `No agent tasks in ${TASK_FOLDER}/`;

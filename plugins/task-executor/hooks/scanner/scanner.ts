@@ -1,7 +1,12 @@
 // Keeps the stored progress in step with the task folder. The timer and
 // /task-progress each start scans, so a scan can start while an earlier one is
-// still reading files or waiting on its write. Each scan takes a ticket in
-// start order, and only the newest ticket's progress may replace the stored one.
+// still reading files or waiting on its write. Each scan takes a ticket once it
+// knows its folder, in that order, and only the newest ticket's progress may
+// replace the stored one. A scan that only reused the stored folder must not
+// outrank a lookup still in flight, so folders are ordered by when their lookup
+// started instead. A forced reread is ordered apart from both: until it or a
+// scan with a later ticket publishes, scans read every file rather than reuse
+// readings that may predate the reread.
 //
 // These are functions over a `Scanner` record, not methods: `claude plugin
 // validate` follows `$` into plain function calls only.
@@ -12,13 +17,26 @@ import type { TaskProgress } from "../../types";
 import { buildProgress } from "../progress/build-progress";
 import { isSameFiles } from "../progress/task-folder";
 import { readProgress, updateProgress } from "../state";
-import { readFolder } from "./read-folder";
-import type { Reading } from "./read-folder";
+import { findTaskFolder, readFolder } from "./read-folder";
+import type { FolderPlace, Reading } from "./read-folder";
 
 type Scanner = {
-  // The readings the stored progress was built from, which the next scan reuses.
-  storedReadings: ReadonlyMap<string, Reading>;
+  // The readings the stored progress was built from, the folder they came
+  // from and the ticket of their scan. The next scan reuses them while it reads
+  // that folder.
+  stored: {
+    folder: string | undefined;
+    readings: ReadonlyMap<string, Reading>;
+    ticket: number;
+  };
+  // The task folder the latest lookup found, which the next scan reuses, and
+  // the start number of that lookup.
+  place: FolderPlace | undefined;
+  placeStart: number;
+  latestStart: number;
   latestTicket: number;
+  // The ticket of the latest `reread-all` scan.
+  rereadTicket: number;
   writesInFlight: number;
   // False before the first scan publishes, and after an older scan's write lands,
   // since that write may have replaced progress a newer scan judged current.
@@ -26,35 +44,71 @@ type Scanner = {
 };
 
 // `reuse-unchanged` reuses a file's earlier reading while its size and
-// modification time stay the same, and `reread-all` reads every file.
+// modification time stay the same, and the folder found for an unchanged session
+// root. `reread-all` reads every file and finds the folder again.
 type ScanMode = "reuse-unchanged" | "reread-all";
 
 // A scan's reading of the folder, or none when its listing failed while the
 // folder may still exist, which leaves the stored progress as it was.
 type Scan =
-  | { isKnown: true; ticket: number; mode: ScanMode; readings: ReadonlyMap<string, Reading> }
+  | {
+      isKnown: true;
+      ticket: number;
+      mode: ScanMode;
+      folder: string;
+      readings: ReadonlyMap<string, Reading>;
+    }
   | { isKnown: false };
 
 export function createScanner(): Scanner {
-  return { storedReadings: new Map(), latestTicket: 0, writesInFlight: 0, isStoredCurrent: false };
+  return {
+    stored: { folder: undefined, readings: new Map(), ticket: 0 },
+    place: undefined,
+    placeStart: 0,
+    latestStart: 0,
+    latestTicket: 0,
+    rereadTicket: 0,
+    writesInFlight: 0,
+    isStoredCurrent: false,
+  };
 }
 
 export async function scan($: EngineInterface, scanner: Scanner, mode: ScanMode): Promise<void> {
-  const folder = await readScan($, scanner, mode);
-  if (folder.isKnown) await publishScan($, scanner, folder);
+  const scanned = await readScan($, scanner, mode);
+  if (scanned.isKnown) await publishScan($, scanner, scanned);
 }
 
-// Takes a ticket and reads the folder.
+// Finds the task folder, takes a ticket and reads the folder.
 export async function readScan(
   $: EngineInterface,
   scanner: Scanner,
   mode: ScanMode,
 ): Promise<Scan> {
+  const start = ++scanner.latestStart;
+  const isRereading = mode === "reread-all";
+  const known = scanner.place;
+  const { place, isLookedUp } = await findTaskFolder($, known, isRereading);
+  // A lookup that started later may have stored its folder meanwhile, and a
+  // reused folder stands only while no lookup has replaced it. Either way the
+  // scan reads the stored folder, which is the freshest one found.
+  if (isLookedUp) {
+    if (start > scanner.placeStart) {
+      scanner.place = place;
+      scanner.placeStart = start;
+    }
+  } else if (scanner.place === known) {
+    scanner.place = place;
+  }
   const ticket = ++scanner.latestTicket;
-  const earlier = mode === "reread-all" ? new Map() : scanner.storedReadings;
-  const listing = await readFolder($, earlier);
+  if (isRereading) scanner.rereadTicket = ticket;
+  const folder = (scanner.place ?? place).folder;
+  // A reread sets `rereadTicket` past every stored ticket, so it reuses nothing.
+  const isStoredReusable =
+    scanner.stored.folder === folder && scanner.stored.ticket >= scanner.rereadTicket;
+  const earlier = isStoredReusable ? scanner.stored.readings : new Map();
+  const listing = await readFolder($, folder, earlier);
   if (!listing.isKnown) return { isKnown: false };
-  return { isKnown: true, ticket, mode, readings: listing.readings };
+  return { isKnown: true, ticket, mode, folder, readings: listing.readings };
 }
 
 // Stores the progress of a scan's readings unless their text matches the
@@ -68,19 +122,19 @@ export async function readScan(
 export async function publishScan(
   $: EngineInterface,
   scanner: Scanner,
-  { ticket, mode, readings }: Extract<Scan, { isKnown: true }>,
+  { ticket, mode, folder, readings }: Extract<Scan, { isKnown: true }>,
 ): Promise<void> {
   const isCurrent =
     mode === "reuse-unchanged" &&
     scanner.isStoredCurrent &&
     scanner.writesInFlight === 0 &&
-    isSameFiles(scanner.storedReadings, readings, (reading) => reading.content);
+    isSameFiles(scanner.stored.readings, readings, (reading) => reading.content);
   if (!isCurrent) {
     const files = new Map([...readings].map(([name, { content }]) => [name, content]));
     await store($, scanner, ticket, buildProgress(files));
   }
   if (!isLatest(scanner, ticket)) return;
-  scanner.storedReadings = readings;
+  scanner.stored = { folder, readings, ticket };
   scanner.isStoredCurrent = true;
 }
 
