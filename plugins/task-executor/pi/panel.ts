@@ -30,8 +30,13 @@ const KEYS = ["↑↓ enter · esc editor · q close", "↑↓ enter · esc · q
 // A panel that opened by itself shows only from this width, so that it leaves room for the chat.
 const MIN_COLUMNS = 120;
 
-// Both of Pi's renderers have this method, which its TUI type leaves out.
-export type FocusTui = TUI & Pick<TuiAltScreen, "getFocusedComponent">;
+// Members that Pi's TUI type leaves out. Both renderers have the focus method, and only fullscreen
+// has the selection ones. `getSelectionBounds` is private there, so Pick cannot name it.
+export type PanelTui = TUI &
+  Pick<TuiAltScreen, "getFocusedComponent"> &
+  Partial<Pick<TuiAltScreen, "hasActiveSelection" | "resetTextSelection">> & {
+    getSelectionBounds?: () => object | undefined;
+  };
 
 // The drawn cards, which Pi asks for on every frame, the first list line of each, and how to draw
 // one of them again.
@@ -49,6 +54,12 @@ export class TaskPanel implements Component, Focusable {
   #handle: OverlayHandle | undefined;
   // What had the keyboard before the panel took it: the editor.
   #editor: Component | null = null;
+  // Whether the panel takes the keyboard back from the editor once the text selection that hides it
+  // clears. Ends when the keyboard moves elsewhere.
+  #isReturning = false;
+  // Set while the panel asks Pi whether it is still the overlay that Pi would return the keyboard to.
+  #probe: { isAnswered: boolean } | undefined;
+  #takingKeyboard = false;
   #files: ReadonlyMap<string, FileText> | undefined;
   #groups: TaskGroup[] | undefined;
   #cards: Cards | undefined;
@@ -66,7 +77,7 @@ export class TaskPanel implements Component, Focusable {
   readonly #timer = setInterval(() => void this.scan(), SCAN_MS);
 
   constructor(
-    private readonly tui: FocusTui,
+    private readonly tui: PanelTui,
     private readonly theme: Theme,
     private readonly read: () => ReturnType<typeof readTaskFolder>,
     private readonly close: () => void,
@@ -82,9 +93,70 @@ export class TaskPanel implements Component, Focusable {
     if (this.isRequested) this.#takeKeyboard();
   }
 
-  // Pi asks on every render whether the panel shows at the terminal's width.
+  // Pi asks on every render whether the panel shows, which a narrow terminal or a text selection
+  // can prevent.
   isVisibleAt(columns: number): boolean {
-    return this.isRequested || columns >= MIN_COLUMNS;
+    if (!this.isRequested && columns < MIN_COLUMNS) return false;
+
+    // Pi's public check misses a selection of blank cells, so it is only the fallback for a Pi version
+    // without the private one.
+    const selected = this.tui.getSelectionBounds
+      ? this.tui.getSelectionBounds() !== undefined
+      : this.tui.hasActiveSelection?.() === true;
+
+    if (this.#probe) {
+      this.#probe.isAnswered = true;
+
+      return false;
+    }
+
+    if (this.#isReturning && this.#hasKeyboardElsewhere()) {
+      this.#cancelReturn();
+
+      // Pi may be about to act on the return that was just cancelled, unless the panel is hidden. The
+      // cancellation requests a frame, which shows the panel.
+      return false;
+    }
+
+    // Both focus changes ask about visibility again, so record the transition first.
+    if (selected && this.focused && !this.#isReturning) {
+      this.#isReturning = true;
+      // Unlike the handle's unfocus(), this leaves the panel as Pi's pending return. While it is, Pi
+      // asks about visibility at the start of each focus change, which shows where the keyboard was.
+      this.tui.setFocus(this.#editor);
+    } else if (!selected && this.#isReturning) {
+      const isPending = this.#isPendingReturn();
+      this.#isReturning = false;
+
+      if (isPending) this.#focusPanel();
+    }
+
+    return !selected;
+  }
+
+  #hasKeyboardElsewhere(): boolean {
+    return !this.focused && this.tui.getFocusedComponent() !== this.#editor;
+  }
+
+  // A dialog that took the keyboard replaced the panel as Pi's pending return, also if it has closed.
+  // Focusing the editor again changes nothing, but Pi asks about the visibility of a pending overlay.
+  #isPendingReturn(): boolean {
+    const probe = { isAnswered: false };
+    this.#probe = probe;
+
+    try {
+      this.tui.setFocus(this.#editor);
+    } finally {
+      this.#probe = undefined;
+    }
+
+    return probe.isAnswered;
+  }
+
+  #cancelReturn(): void {
+    this.#isReturning = false;
+    this.#handle?.unfocus();
+    this.tui.requestRender();
   }
 
   // Asking for the panel shows it at any width from then on.
@@ -97,9 +169,23 @@ export class TaskPanel implements Component, Focusable {
   // An extension can replace the editor while the panel is open, and the handle only remembers the
   // editor from when the panel opened.
   #takeKeyboard(): void {
+    // Explicit focus supersedes the pending return that clearing the selection would trigger.
+    this.#isReturning = false;
+    this.tui.resetTextSelection?.();
+
     if (this.#handle === undefined || this.#handle.isFocused()) return;
     this.#editor = this.tui.getFocusedComponent();
-    this.#handle.focus();
+    this.#focusPanel();
+  }
+
+  #focusPanel(): void {
+    this.#takingKeyboard = true;
+
+    try {
+      this.#handle?.focus();
+    } finally {
+      this.#takingKeyboard = false;
+    }
   }
 
   get focused(): boolean {
@@ -109,9 +195,19 @@ export class TaskPanel implements Component, Focusable {
   // Pi sets this when the keyboard moves. After another component takes the keyboard, Pi would give
   // it back to the panel later, so the panel lets go of it once Pi has finished the move.
   set focused(isFocused: boolean) {
-    if (isFocused) return;
+    if (isFocused) {
+      // A dialog opened over the focused panel remembers it as its return target.
+      if (!this.#takingKeyboard) {
+        this.#handle?.unfocus({ target: this.#editor });
+        // During a selection, the visibility check in that call takes this for a focused panel.
+        this.#cancelReturn();
+      }
+
+      return;
+    }
+
     queueMicrotask(() => {
-      if (!this.focused) this.#handle?.unfocus();
+      if (!this.focused && !this.#isReturning) this.#handle?.unfocus();
     });
   }
 

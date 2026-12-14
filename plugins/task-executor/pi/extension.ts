@@ -6,7 +6,7 @@ import { TASK_FOLDER, isTaskFile } from "../hooks/progress/task-folder";
 import type { FileText } from "../hooks/progress/task-folder";
 import { endSessionChoices, sessionChoices } from "./group-choices";
 import { TaskPanel } from "./panel";
-import type { FocusTui } from "./panel";
+import type { PanelTui } from "./panel";
 import { listTaskFolder, readTaskFolder } from "./read-task-folder";
 
 const COLUMNS = 48;
@@ -33,8 +33,8 @@ export function installTaskProgress(pi: ExtensionAPI, read = readTaskFolder): vo
     void ctx.ui.custom<void>(
       (tui, theme, _keybindings, done) => {
         opened = new TaskPanel(
-          // SAFETY: Pi passes one of its renderers, and FocusTui only adds a method that both have.
-          tui as FocusTui,
+          // SAFETY: Pi passes one of its renderers, and both renderers have getFocusedComponent.
+          tui as PanelTui,
           theme,
           () => read(folder),
           () => {

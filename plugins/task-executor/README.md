@@ -115,6 +115,8 @@ pi install ./plugins/task-executor
 - Up and Down select the previous or next group and scroll the list.
 - When an open group is taller than the panel, Up and Down first scroll through the rest of the group by half the visible list height per press, rounded down, with a minimum of one row, and the next press selects the next group.
 - Enter opens or closes the selected group, and a group that opens shows its whole card when it fits in the panel, and otherwise its title and as many of its first tasks as fit.
+- In fullscreen mode, the panel hides while text is selected and stays hidden after you release the mouse.
+  Click in the chat to clear the selection, or run `/task-progress` to clear it and show the panel at any width.
 - In fullscreen mode, a click on a group title opens or closes the group, also while the editor has the keyboard.
 - A group keeps your choice until the session ends, also after `/reload`, and the panel stores the choice nowhere on disk.
 - Escape returns the keyboard to the editor and keeps the panel open, and `q` closes the panel.
