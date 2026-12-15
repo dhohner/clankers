@@ -14,13 +14,12 @@ Each skill runs only when you invoke it directly.
 
 - It targets named files, directories, commits, or ranges, and otherwise staged changes, unstaged changes, the current branch's commits, or the last commit, in that order.
 - It limits edits to the function, test, or block around each changed hunk unless you request a pass over the whole file.
-- It runs four review passes for code reuse, code quality, efficiency, and altitude, which checks that each change fixes the root cause instead of a symptom.
-- The reuse pass searches shared modules and nearby files for existing helpers that new code re-implements.
-- It checks each finding against the current code before applying it.
-- It applies safe findings with high confidence, or with medium confidence when a deliberate break in the fix makes a targeted test fail.
-- It reports findings rated as low confidence, caution, or risky without applying them.
-- It keeps its edits unstaged, preserves existing changes, and reports a command that undoes only its own edits.
-- It finds validation commands in project rules, task runners, CI workflows, and READMEs, then runs the narrowest relevant tests, type checks, linters, and custom checks.
+- It looks for reusable helpers, unclear code, wasted work, and root causes of special cases.
+- It makes changes when the benefit is clear and evidence indicates they preserve behavior and public APIs.
+- It preserves existing work, leaves edits unstaged, and provides a command to undo only its edits.
+- It runs relevant local tests and project checks.
+  - It uses focused comparisons when tests miss important cases.
+- It reports what changed and why, skipped suggestions, validation results, coverage gaps, and remaining risks.
 
 ### review-changes
 

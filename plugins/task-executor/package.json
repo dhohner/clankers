@@ -29,7 +29,7 @@
     "README.md",
     "assets/icon.svg",
     "assets/workflow.svg",
-    "hooks/hooks.json",
+    "hooks/claude.json",
     "hooks/pane/group-card.tsx",
     "hooks/pane/marks.ts",
     "hooks/pane/tape.ts",

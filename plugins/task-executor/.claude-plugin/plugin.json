@@ -8,5 +8,6 @@
   "repository": "https://github.com/dhohner/clankers",
   "license": "MIT",
   "keywords": ["tdd", "testing", "implementation", "verification", "coding-agents"],
+  "hooks": "./hooks/claude.json",
   "types": "./types/index.d.ts"
 }
