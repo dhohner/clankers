@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg viewBox="0 32 1328 516" width="1328" height="516" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="te-workflow-title te-workflow-desc">
   <title id="te-workflow-title">Task Executor workflow</title>
-  <desc id="te-workflow-desc">implement selects and checks one agent task file, then builds each required behavior through the tdd red-green-refactor loop. A fresh verifier subagent checks the changes in each pass and returns gaps to the tdd loop for up to three passes before the coverage report. implement stops to ask you about an unclear task or a material decision. The tdd skill also runs on its own for any change.</desc>
+  <desc id="te-workflow-desc">The implement skill checks one task, implements it through TDD, and assesses coverage inline or with independent review. Repairs return to TDD before reporting. The tdd skill also runs on its own.</desc>
   <defs>
     <marker id="te-arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4e5399"/></marker>
     <marker id="te-arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#fd6a23"/></marker>
@@ -65,7 +65,7 @@
   <rect x="308" y="228" width="52" height="12" rx="2" fill="none" stroke="rgba(0,3,92,0.28)" stroke-width="0.8"/>
   <text x="334" y="237" fill="#4e5399" font-size="7" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 1</text>
   <text x="396" y="266" fill="#00035c" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle">Select and gate</text>
-  <text x="396" y="282" fill="#4e5399" font-size="9" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">sections · blockers · ledger</text>
+  <text x="396" y="282" fill="#4e5399" font-size="9" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">sections · scope · blockers</text>
 
   <!-- tdd (focal) -->
   <rect x="552" y="216" width="200" height="80" rx="6" fill="rgba(253,106,35,0.07)" stroke="#fd6a23" stroke-width="1.2"/>
@@ -78,15 +78,15 @@
   <rect x="808" y="216" width="200" height="80" rx="6" fill="#ffffff" stroke="rgba(0,3,92,0.20)" stroke-width="1"/>
   <rect x="820" y="228" width="52" height="12" rx="2" fill="none" stroke="rgba(0,3,92,0.28)" stroke-width="0.8"/>
   <text x="846" y="237" fill="#4e5399" font-size="7" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 3</text>
-  <text x="908" y="266" fill="#00035c" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle">Verifier subagent</text>
-  <text x="908" y="282" fill="#4e5399" font-size="9" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">fresh per pass · max 3</text>
+  <text x="908" y="266" fill="#00035c" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle">Verify coverage</text>
+  <text x="908" y="282" fill="#4e5399" font-size="9" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">inline or independent</text>
 
   <!-- report -->
   <rect x="1064" y="216" width="200" height="80" rx="6" fill="rgba(0,3,92,0.05)" stroke="rgba(0,3,92,0.28)" stroke-width="1"/>
   <rect x="1076" y="228" width="52" height="12" rx="2" fill="none" stroke="rgba(0,3,92,0.28)" stroke-width="0.8"/>
   <text x="1102" y="237" fill="#4e5399" font-size="7" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle" letter-spacing="0.08em">STEP 4</text>
   <text x="1164" y="266" fill="#00035c" font-size="12" font-weight="600" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" text-anchor="middle">Report</text>
-  <text x="1164" y="282" fill="#4e5399" font-size="9" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">coverage · ledger · gaps</text>
+  <text x="1164" y="282" fill="#4e5399" font-size="9" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" text-anchor="middle">evidence · decisions · gaps</text>
 
   <!-- stop -->
   <rect x="296" y="368" width="200" height="80" rx="6" fill="#ffffff" stroke="rgba(0,3,92,0.28)" stroke-width="1" stroke-dasharray="4,3"/>

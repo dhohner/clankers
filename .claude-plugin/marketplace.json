@@ -39,7 +39,7 @@
     {
       "name": "task-executor",
       "source": "./plugins/task-executor",
-      "description": "Implements coding-agent task files and standalone changes through TDD, with independent requirement verification.",
+      "description": "Implements coding-agent task files and standalone changes through TDD, with verification against task requirements.",
       "category": "development",
       "tags": ["tdd", "testing", "implementation", "verification", "coding-agents"]
     }

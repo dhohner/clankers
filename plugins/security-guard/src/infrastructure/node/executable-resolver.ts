@@ -49,6 +49,11 @@ async function isExecutableFile(path: string): Promise<boolean> {
   }
 }
 
+export function isSystemExecutableTarget(name: string, canonical: string): boolean {
+  // Ubuntu 26.04 links selected /usr/bin commands to their namesake in Rust coreutils.
+  return SYSTEM_EXECUTABLE_DIRECTORIES.has(dirname(canonical)) || canonical === `/usr/lib/cargo/bin/coreutils/${name}`;
+}
+
 /**
  * Reports whether bash, searching the host's PATH from `cwd`, runs `name` from a system directory. The first
  * executable file found wins, as it does for bash, so a look-alike in an earlier entry, or a name no entry
@@ -67,7 +72,7 @@ export async function resolvesToSystemExecutable(name: string, cwd: string | und
     if (!(await isExecutableFile(candidate))) continue;
     const canonical = await realpath(candidate).catch(() => undefined);
 
-    return canonical !== undefined && SYSTEM_EXECUTABLE_DIRECTORIES.has(dirname(canonical));
+    return canonical !== undefined && isSystemExecutableTarget(name, canonical);
   }
 
   return false;

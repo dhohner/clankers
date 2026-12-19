@@ -1,7 +1,7 @@
 {
   "name": "task-executor",
-  "version": "0.11.0",
-  "description": "Implements agent task files and standalone changes through TDD with independent requirement verification.",
+  "version": "0.12.0",
+  "description": "Implements agent task files and standalone changes through TDD with verification against task requirements.",
   "author": {
     "name": "dhohner",
     "url": "https://github.com/dhohner"
@@ -14,7 +14,7 @@
   "interface": {
     "displayName": "Task Executor",
     "shortDescription": "Implements task files through TDD, individually or in parallel.",
-    "longDescription": "Implements one to-agent-tasks file at a time through red-green TDD and verifies requirement coverage with fresh subagents before reporting.",
+    "longDescription": "Implements one to-agent-tasks file at a time through red-green TDD and verifies requirement coverage inline or with independent review.",
     "developerName": "dhohner",
     "category": "Development",
     "capabilities": ["Read", "Write"],

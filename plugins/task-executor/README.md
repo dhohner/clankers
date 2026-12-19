@@ -14,18 +14,25 @@ For earlier Claude Code versions and for Codex, see [Install](../../README.md#in
 
 ## How it works
 
-![Task Executor workflow. implement selects and checks one agent task file, then builds each required behavior through the tdd red-green-refactor loop. A fresh verifier subagent checks the changes and returns gaps to the tdd loop for up to three passes before the report. implement stops to ask you about an unclear task or a material decision. The tdd skill also runs on its own for any change.](./assets/workflow.svg)
+![`implement` checks one task, implements it with TDD, and assesses coverage inline or through independent review.
+It uses TDD for repairs before reporting.
+`tdd` also runs independently.](./assets/workflow.svg)
 
 ### implement
 
 The `implement` skill executes one task file from `project-advisor:to-agent-tasks`.
 
 - Rejects tasks missing required sections and excludes only the behavior each listed blocker names.
-- Settles routine, reversible choices from repository evidence and records material choices in a decision ledger.
-- Stops only for decisions that would change required behavior, a public or persisted contract, security, external state, or scope.
+- Resolves routine, reversible choices using repository evidence.
+- Records and explains material decisions.
+- Asks you about unresolved decisions that would change required behavior, a public or persisted contract, security, external state, or scope.
 - Implements every required behavior by first writing a failing test, then making it pass.
-- Uses verifier subagents to map every requirement and acceptance item to evidence, then confirm how each gap was handled.
-- Reports coverage, blocked behavior, the decision ledger, and unresolved gaps.
+- Checks the finished implementation against every requirement and acceptance item.
+  - Reuses observed evidence that still applies.
+- Uses independent review when requested or warranted by risk, complexity, uncertainty, or conflicting evidence.
+- Rechecks affected items and relevant regressions after repairs, within your verification limit.
+  - The default limit is three passes, including the initial assessment.
+- Reports evidence, blocked behavior, unresolved gaps, unavailable checks, material decisions, and assumptions.
 - Records the task state in the task frontmatter, as described in [Task states](#task-states).
 
 #### Task states
@@ -34,7 +41,7 @@ The `state` key of a task file holds one of four states:
 
 - `pending`: not started.
 - `running`: implement started the task.
-- `failed`: verifier gaps remained at the pass limit, and you declined them.
+- `failed`: you declined unresolved verification gaps at the pass limit.
 - `done`: complete.
 
 implement writes `state: running` after the task passes its section checks, and removes any `failure` list from an earlier failed run.
@@ -44,7 +51,8 @@ The file cannot show whether another session runs the task, so check that first;
 A stop for a material decision, an interruption, or a tool error keeps `state: running`.
 
 After full coverage, or your acceptance of uncovered items such as remaining gaps or blocked behavior, implement writes `state: done`.
-When you decline and verifier gaps remain, implement writes `state: failed` and a `failure` list with one double-quoted summary for each remaining gap:
+If you decline and inline or independent verification still finds gaps, `implement` writes `state: failed`.
+It lists one double-quoted summary per remaining gap under `failure`:
 
 ```yaml
 state: failed
@@ -53,13 +61,11 @@ failure:
 ```
 
 Blocked behavior never appears in the `failure` list.
-When you decline and no verifier gaps remain, the task returns to `pending` for a later bulk run.
+If you decline and no gaps remain, the task returns to `pending` for a later bulk run.
 A task file without frontmatter, or with a missing or unknown `state`, stays unchanged.
 implement changes only the `state` line and the `failure` list, and preserves every other byte.
 
 Task files in the `running` and `failed` states need project-advisor 0.55.0 or later, because older to-agent-tasks validators reject them.
-
-The verifier loop runs up to three passes by default.
 
 Run `/refactor-tools:review-changes` on the result when the change warrants a review.
 `implement` and `tdd` never commit.

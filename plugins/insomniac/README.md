@@ -354,10 +354,13 @@ Tests follow the host boundaries in `test/pi/` and `test/claude/`.
 Shared simulated hosts and process fixtures live in `test/support/`.
 Tests that read or write notification preferences call `registerAgentDirectoryHooks()` to create a fresh agent directory per test.
 Other tests use a path beneath an existing file so accidental agent access fails without reaching user settings.
-Status line formatting cases run the real shell script with a fixed process table.
-Process ownership cases use real child processes.
+Required CI runs on Ubuntu with `jq` and `cc`.
+Status line tests run the real shell script against fixed process tables.
+Pi host tests load the default extension on both Linux and macOS.
+Linux also runs the macOS lifecycle with an injected platform.
 Process tests compile fake executables with `cc` and create no power assertions.
-The complete suite requires macOS because Claude Code tests rely on launchd adopting orphaned processes.
+The weekly **Test worker reuse** workflow also checks real process ancestry under launchd, Foundation argument parsing, and macOS access controls.
+Run it manually from GitHub Actions or run the suite locally on macOS before releasing changes to those behaviors.
 
 From the repository root:
 
