@@ -1,34 +1,19 @@
 # Test quality
 
-Every test names the break it catches and observes real behavior through a seam.
+Ask what incorrect result would make the test fail.
+Assert enough of the contract to distinguish that result from success.
+For example, a payment that fails should leave the balance unchanged as well as return the promised error.
 
-## Name the break
+Use expectations from a specification, a worked example, or a known good result.
+Computing the expected value with the same helper as the implementation can reproduce the same bug on both sides.
 
-Before the test body, name the production change that would make the test fail.
-Confirm that change is a bug rather than a decision.
-A test that only an intentional decision can fail fires on redesign and sleeps through bugs.
-Test the behavior that depends on a constant, message wording, or private structure instead.
-A test that can fail only through a crash names no break.
+## Choosing the interface
 
-Derive every expected value by hand from a known-good literal, a worked example, or the specification.
-An expectation computed by the code under test or its helpers passes regardless of the code.
+- Read a saved record back through the interface a caller uses, unless the storage format itself is the contract.
+- For scripts, configuration, or agent instructions, exercise controlled inputs and observe their effects.
+  Checking the text alone cannot establish runtime behavior.
+- For constants, getters, and forwarding calls, look for the first visible consequence, such as a default or a registered route.
+- Assert exact wording, call order, or internal structure only when the contract depends on it.
 
-Test a script, configuration file, or agent document by running it against controlled input and asserting its effects.
-Test a constructor, getter, constant, or forwarding call when it validates, normalizes, defaults, derives, enforces, or causes a side effect.
-Otherwise assert the first consumer-visible result that depends on it.
-
-## Test at the seam
-
-Drive the code and observe the result through its public interface, with one logical assertion.
-Read a stored result back through the interface, such as retrieving a created record, rather than querying storage.
-Leave private functions, internal collaborators, and call order untested unless the requirement makes them part of the contract.
-
-Test the contract your code makes at its seam, such as the route it registers or the payload it produces.
-Leave framework mechanics to the framework's tests.
-
-Name each test by the behavior and its condition in the project's domain vocabulary.
-The test list then reads as a specification.
-A test that breaks under a refactor that changes no behavior is coupled to the implementation.
-Move it to the seam.
-
-Test setup that outgrows the test signals a design or interface to simplify.
+Name cases by the condition and expected behavior so a failure identifies the broken promise.
+If a refactor breaks the test without changing that promise, look for an assertion tied to the implementation.

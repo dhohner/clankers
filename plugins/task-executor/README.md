@@ -26,7 +26,7 @@ The `implement` skill executes one task file from `project-advisor:to-agent-task
 - Resolves routine, reversible choices using repository evidence.
 - Records and explains material decisions.
 - Asks you about unresolved decisions that would change required behavior, a public or persisted contract, security, external state, or scope.
-- Implements every required behavior by first writing a failing test, then making it pass.
+- Uses `tdd` for runnable checks and the task's manual checks where automation is unavailable.
 - Checks the finished implementation against every requirement and acceptance item.
   - Reuses observed evidence that still applies.
 - Uses independent review when requested or warranted by risk, complexity, uncertainty, or conflicting evidence.
@@ -130,13 +130,15 @@ pi install ./plugins/task-executor
 
 ### tdd
 
-The `tdd` skill can run on its own for any feature, bug fix, or untested code, using the same loop of failing tests, passing changes, and refactoring.
+For features and bug fixes, `tdd` writes and runs tests before implementation, confirming they fail because the required behavior is missing.
+It makes the smallest correct change, confirms the tests pass, and refactors while green.
+Related cases can run together, including boundaries and failure paths.
 
-- Splits the change into checks for individual behaviors, including boundary and failure cases.
-- Counts a test as red only when its own assertion fails for the absent behavior.
-- Writes the smallest passing change, reruns the affected suite, and refactors while green.
-- Applies test quality rules for independently calculated expectations, real components, and mock boundaries.
-- Finishes with a mutation check that names a failing test for each realistic break.
+When adding tests to working code, `tdd` shows they reject an incorrect result and pass for the original behavior.
+It can try a targeted mutation if test sensitivity is unclear.
+
+The skill chooses how often to run checks based on risk, speed, and cost.
+It reports the affected suite's result for the finished change, any alternative evidence, and remaining gaps.
 
 ## Requirements
 

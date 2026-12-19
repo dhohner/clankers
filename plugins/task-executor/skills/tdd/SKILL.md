@@ -1,72 +1,50 @@
 ---
 name: tdd
 description: >-
-  Implement a change through red-green-refactor with tests that prove they catch the break.
+  Implement changes through red-green-refactor or add tests that catch regressions in working code.
   Use when asked to work test-first or to add tests to existing code.
 ---
 
 # Implement through TDD
 
-Write each test before the production code it proves.
-Watch it fail for the expected reason, then write the smallest code that passes.
-A test that never failed proves nothing about the code.
+Test observable behavior through the interface callers use.
+Cover success, important boundaries, failure paths, and existing behavior at risk.
+Derive expected results independently of the implementation and its helpers.
+Group related tests or parameterize cases when that makes failures easy to diagnose.
 
-Read [test quality](references/test-quality.md) before the first test.
-Read [mocking](references/mocking.md) when a test needs a dependency replaced.
-Read [mutation check](references/mutation-check.md) before reporting the change complete.
+See [test quality](references/test-quality.md) if the right assertion is unclear and [mocking](references/mocking.md) if a dependency needs isolation.
 
-Work through every check, fix, and validation run without pausing for review before the change is complete.
+## New behavior and bug fixes
 
-## Plan the checks
+**Red.** Before implementing the change, write and run tests that demonstrate what's missing.
+Count red only when the test's own assertion fails because the behavior is missing.
+Resolve setup, import, or fixture errors first.
+If a new symbol is missing, a minimal declaration can let the assertion run.
+If a test already passes, check whether it misses the defect or describes existing behavior.
 
-Split the change into single-behavior checks, each at a seam.
-A seam is the public interface that exposes the behavior.
-Take the seam from the requirement or the module's existing interface.
-Otherwise choose the narrowest interface a caller already uses, and record the choice.
+**Green.** Make the smallest correct change that meets the requirement, preserving unrelated behavior.
+Run the tests and confirm they pass without weakening expectations.
 
-Give each behavior a success check and one check per boundary and failure path.
-Cover untested pre-existing behavior the change touches, and prove each such check red by disabling the behavior once.
-When no runnable harness or deterministic outcome exists, record the reason and the manual verification that replaces it.
+**Refactor.** Simplify where useful while preserving behavior and keeping tests green.
+Return to red for new behavior.
 
-Write and pass one check before writing the next.
-Revise the remaining checks with what each cycle teaches.
+## Adding tests to working code
 
-Planning is complete when every check has a seam and an automated or manual mark.
+Write characterization tests for the behavior callers rely on, preserving the working implementation.
+Run them to show they reject a plausible incorrect result and pass against the original code.
+For example, substitute a wrong return value in an isolated run and observe the assertion fail.
 
-## Red
+## Verification and reporting
 
-Write one test for the next check, run it, and read the failure.
-When only a planned symbol is absent, add the smallest declaration that lets the test run, and rerun.
-Fix a missing dependency or a failure in discovery, syntax, fixtures, or unrelated imports before counting red.
-A test that passes at once checks existing behavior, so sharpen it or move on.
+Choose how often to run focused or broader checks based on risk, feedback speed, and cost.
+If it's unclear whether a test catches a specific bug, consider a [targeted mutation](references/mutation-check.md).
+Stay within scope and preserve user work.
+Check the target and side effects of potentially destructive validation.
+Get explicit authorization before deploying or changing shared or remote state.
 
-Red is complete when the test fails on its own assertion for the absent behavior.
+The affected suite and required validation must pass on the finished change.
+Reuse results that still apply.
 
-## Green
-
-Write the smallest production change that passes the test.
-Add no option, branch, or abstraction the test does not require.
-Change the test only when its expectation contradicts the requirement.
-
-Green is complete when the new test and the affected suite pass with clean output.
-
-## Refactor
-
-Remove duplication, sharpen names, and extract helpers that name a domain concept.
-Keep behavior and test expectations unchanged.
-Return to Red for the next check while the suite stays green.
-
-## Complete
-
-Run the mutation check and the change's validation commands.
-Report each check with its red and green evidence.
-Label validation as new-behavior coverage, regression coverage, or manual verification.
-
-The change is complete when:
-
-- Every automated check has observed red and green evidence.
-- Every manual check has a recorded reason and result.
-- Every mutation names a failing test.
-- Every validation command passes.
-
-Discard production code written ahead of its test, and restart that check from Red.
+When deterministic automated testing is impractical, explain why and use the strongest available alternative, such as a controlled manual reproduction.
+Summarize observed failures and passing results, including the affected suite, and identify any gaps.
+Label evidence as new-behavior coverage, regression coverage, or manual verification.

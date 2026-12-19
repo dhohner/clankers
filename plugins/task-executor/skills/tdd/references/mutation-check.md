@@ -1,13 +1,11 @@
-# Mutation check
+# Targeted mutation
 
-Before reporting the change complete, name the test that fails for each realistic mutation of the production code:
+If a test might pass despite a specific bug, try that bug in isolation.
+For example, change `<` to `<=` at a limit, skip a state update, or return a default instead of a calculated value.
 
-- a wrong constant or argument
-- a wrong branch handler
-- a missing state change or side effect
-- an empty or default return
-- missing validation for zero, empty, nil, unauthorized, or malformed input
+Use a disposable copy or a reversible local edit within scope.
+Protect existing work and remove only your temporary change, even if the run fails.
 
-When no test is obviously affected, apply the mutation, run the suite, and revert it.
-A mutation no test catches marks the behavior as unprotected or the test as tautological.
-Add or sharpen the test.
+Run the relevant tests and look for a failure that exposes the bug.
+If they still pass, check whether the mutation actually changes required behavior before strengthening the test.
+Confirm the tests pass without the mutation.
