@@ -25,12 +25,17 @@ Each skill runs only when you invoke it directly.
 
 `review-changes` reviews changed code without editing it.
 
-- It scores quality, security, simplicity, robustness, scalability, and maintainability from 1 to 10, each with confidence and coverage limits.
-- It classifies each finding as a blocker, follow-up, or nit, with location, evidence, and fix.
-- It checks the change against applicable `AGENTS.md`, `CLAUDE.md`, and similar guides, and against requirements you supply.
-- It runs checks that may write files inside a temporary snapshot.
-- It skips commands whose side effects it cannot limit.
-- It reports executed checks, skipped checks with reasons, the negative control outcome, and remaining risk.
+- It reviews staged and unstaged tracked changes by default, or the scope you specify.
+  Include untracked files by naming or requesting them.
+- It checks applicable repository guidance and any requirements and non-goals you supply.
+- It scales the investigation to the risk and complexity of the change.
+  A typo may need only inspection, while a public API change may require checking how callers use it.
+- It runs relevant automated checks when a change could affect runtime behavior and execution is safe and proportionate.
+  It isolates potential writes in a disposable snapshot, skips commands with unsafe or uncertain effects, and explains material omissions.
+- It scores quality, security, simplicity, robustness, scalability, and maintainability from 1 to 10 with confidence and coverage limits, explaining any `n/a` ratings.
+- It ranks blockers, follow-ups, and nits by impact and gives locations, evidence, consequences, and fixes.
+- It explains what the evidence establishes and what remains uncertain.
+  A negative control is useful when it can settle a material doubt about test coverage.
 
 ## Usage
 
