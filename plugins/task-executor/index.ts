@@ -2,12 +2,12 @@ import { join } from "node:path";
 
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-import { TASK_FOLDER, isTaskFile } from "../hooks/progress/task-folder";
-import type { FileText } from "../hooks/progress/task-folder";
-import { endSessionChoices, sessionChoices } from "./group-choices";
-import { TaskPanel } from "./panel";
-import type { PanelTui } from "./panel";
-import { listTaskFolder, readTaskFolder } from "./read-task-folder";
+import { TASK_FOLDER, isTaskFile } from "./hooks/progress/task-folder";
+import type { FileText } from "./hooks/progress/task-folder";
+import { endSessionChoices, sessionChoices } from "./pi/group-choices";
+import { TaskPanel } from "./pi/panel";
+import type { PanelTui } from "./pi/panel";
+import { listTaskFolder, readTaskFolder } from "./pi/read-task-folder";
 
 const COLUMNS = 48;
 

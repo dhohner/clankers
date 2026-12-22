@@ -17,7 +17,7 @@
   },
   "pi": {
     "extensions": [
-      "./pi/extension.ts"
+      "./index.ts"
     ],
     "skills": [
       "./skills"
@@ -46,8 +46,8 @@
     "hooks/scanner/scanner.ts",
     "hooks/scanner/timing.ts",
     "hooks/state.ts",
+    "index.ts",
     "pi/draw-groups.ts",
-    "pi/extension.ts",
     "pi/group-choices.ts",
     "pi/panel.ts",
     "pi/read-task-folder.ts",
