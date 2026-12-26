@@ -1,9 +1,8 @@
-# Contract precision pass
+# Contract precision
 
-Evaluate every applicable item for each triggered slice.
-Resolve it from spec or repository evidence, or add a blocker with the evidence needed to resolve it.
-Keep implementation open where evidence does not fix it.
-Write one compact task clause per resolved decision.
+For each applicable risk, state the decision supported by the spec or repository and how to verify success, boundaries, and failure.
+If evidence cannot settle a material decision, scope the blocker and name the evidence needed.
+Leave implementation open where the contract permits it.
 
 ## Vocabulary and state
 
@@ -36,10 +35,3 @@ Write one compact task clause per resolved decision.
 - Define the actor, authorization rule, ownership or tenant scope, and role distinctions for each changed interface.
 - Cover exposed read, list, write, retry, and administrative paths.
 - Define denied and cross-scope behavior without exposing protected information.
-
-## Completion criterion
-
-The pass is complete when every applicable item is either:
-
-1. **Resolved:** an evidence-backed task clause with focused success, boundary, and failure validation, including replay, concurrency, and authorization when relevant.
-2. **Blocked:** the unresolved decision and the evidence needed to resolve it.

@@ -4,7 +4,8 @@ Turn an accepted `to-spec` `spec.yaml` bundle into Markdown implementation tasks
 
 ## Input and output
 
-The source must have `status: Accepted`, or you must accept it in the conversation.
+The source must have top-level `status: Accepted` before the skill presents a breakdown or writes files.
+If you accepted in chat, have `to-spec` publish that acceptance first.
 The skill uses `spec.yaml` as the authoritative source and checks repository evidence for each task.
 It writes tasks to `action-items/agent-tasks/` by default:
 
@@ -110,7 +111,7 @@ It asks the user only when a decision would change required behavior, a public o
 - `references/agent-task-template.md` fixes the task file structure and the executor boundary text.
 - `references/slice-design-checklist.md` defines how to split, combine, and order slices.
 - `references/contract-precision.md` guides contract decisions for slices that could affect contracts.
-- `references/task-writing-checklist.md` lists the checks that the skill audits by reading the drafted tasks.
+- `references/task-writing-checklist.md` covers semantic checks the validator cannot perform.
 - `references/source-map.md` defines the source map format.
 
 ## Author
