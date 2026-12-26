@@ -17,7 +17,7 @@ See the [release instructions](https://github.com/dhohner/clankers-dev/blob/main
 | [`project-advisor`](./plugins/project-advisor) | Recommends product work, writes specs, and converts accepted specs into Jira issues or tasks for coding agents. | Yes | Yes | No |
 | [`task-executor`](./plugins/task-executor) | Implements task files for coding agents and standalone changes with TDD, verifies task requirements, and shows progress in a Claude Code pane. | Yes | Yes | No |
 | [`refactor-tools`](./plugins/refactor-tools) | Simplifies code and reviews changes for quality, security, and maintainability. | Yes | Yes | No |
-| [`scribe`](./plugins/scribe) | Writes commit messages that explain why staged changes were made and edits AI prose for clarity without changing its meaning. | Yes | Yes | No |
+| [`scribe`](./plugins/scribe) | Plans incremental commits, stages one at a time, writes commit messages, and tightens AI prose without changing its meaning. | Yes | Yes | No |
 | [`insomniac`](./plugins/insomniac) | Shows the model, context usage, and session sleep state in a Pi footer and Claude Code status line. | Yes | No | Yes |
 | [`security-guard`](./plugins/security-guard) | Blocks environment dumps and common credential reads, and asks Pi users to approve destructive commands. | No | No | Yes |
 | [`output-styles`](./plugins/output-styles) | Selects a Pi response style at startup or during a session. | No | No | Yes |

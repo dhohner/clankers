@@ -1,9 +1,18 @@
 # Scribe plugin
 
-Scribe writes commit messages that explain why staged changes were made and shortens AI prose.
+Scribe stages incremental commits, writes commit messages, and shortens AI prose.
 
-Models can invoke `commit-message` when relevant.
+Models can invoke `incremental-commits` and `commit-message` when relevant.
 `tighten-prose` runs only when explicitly invoked.
+
+## incremental-commits
+
+`incremental-commits` groups local changes into an ordered series and stages the first commit for you to review.
+
+- It keeps each behavior with its tests and documentation, selecting individual hunks when a file spans commits.
+- It preserves existing staged work and asks before changing it.
+- It shows the proposed subjects and stops for you to commit.
+  Run it again after each commit to stage the next one.
 
 ## commit-message
 
@@ -30,6 +39,8 @@ Models can invoke `commit-message` when relevant.
 ## Usage
 
 ```text
+/scribe:incremental-commits
+/scribe:incremental-commits plugins/scribe
 /scribe:commit-message
 /scribe:commit-message plugins/scribe
 /scribe:commit-message use action-items/handoff.md as background
@@ -39,6 +50,7 @@ Models can invoke `commit-message` when relevant.
 
 ## Learn more
 
+- See the [`incremental-commits` skill definition](./skills/incremental-commits/SKILL.md).
 - See the [`commit-message` skill definition](./skills/commit-message/SKILL.md).
 - See the [`tighten-prose` skill definition](./skills/tighten-prose/SKILL.md).
 
