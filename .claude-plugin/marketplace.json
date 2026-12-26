@@ -18,7 +18,7 @@
     {
       "name": "project-advisor",
       "source": "./plugins/project-advisor",
-      "description": "Project planning skills for recommending what to build next, writing specs, and turning approved specs into Jira-ready work items or coding-agent task files.",
+      "description": "Project planning skills for writing specs and turning approved specs into Jira-ready work items or coding-agent task files.",
       "category": "productivity",
       "tags": ["planning", "spec", "jira", "roadmap", "coding-agents"]
     },

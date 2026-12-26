@@ -14,7 +14,7 @@ See the [release instructions](https://github.com/dhohner/clankers-dev/blob/main
 
 | Plugin | Purpose | Claude Code | Codex App / CLI | Pi |
 | --- | --- | --- | --- | --- |
-| [`project-advisor`](./plugins/project-advisor) | Recommends product work, writes specs, and converts accepted specs into Jira issues or tasks for coding agents. | Yes | Yes | No |
+| [`project-advisor`](./plugins/project-advisor) | Writes specs and converts accepted specs into Jira issues or tasks for coding agents. | Yes | Yes | No |
 | [`task-executor`](./plugins/task-executor) | Implements task files for coding agents and standalone changes with TDD, verifies task requirements, and shows progress in a Claude Code pane. | Yes | Yes | No |
 | [`refactor-tools`](./plugins/refactor-tools) | Simplifies code and reviews changes for quality, security, and maintainability. | Yes | Yes | No |
 | [`scribe`](./plugins/scribe) | Plans incremental commits, stages one at a time, writes commit messages, and tightens AI prose without changing its meaning. | Yes | Yes | No |
