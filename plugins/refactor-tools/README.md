@@ -14,8 +14,9 @@ Each skill runs only when you invoke it directly.
 
 - It targets named files, directories, commits, or ranges, and otherwise staged changes, unstaged changes, the current branch's commits, or the last commit, in that order.
 - It limits edits to the function, test, or block around each changed hunk unless you request a pass over the whole file.
-- It looks for reusable helpers, unclear code, wasted work, and root causes of special cases.
-- It makes changes when the benefit is clear and evidence indicates they preserve behavior and public APIs.
+- It looks for reusable helpers, unclear code, definitions that must stay in sync, wasted work, and root causes of special cases.
+- It preserves behavior and public contracts.
+  It can change internal exports when it can identify all consumers and safely update them within scope.
 - It preserves existing work, leaves edits unstaged, and provides a command to undo only its edits.
 - It runs relevant local tests and project checks.
   - It uses focused comparisons when tests miss important cases.

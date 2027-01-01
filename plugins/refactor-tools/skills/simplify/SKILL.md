@@ -31,8 +31,9 @@ If Git cannot determine the scope, stop and ask for files.
 Exclude binaries, generated artifacts, lockfiles, source maps, and vendored code.
 If nothing qualifies, reply exactly `No eligible files found in the selected scope.`
 
-Limit findings and edits to the **edit region**: the smallest coherent unit containing each selected hunk.
+Limit edits to the **edit region**: the smallest coherent unit containing each selected hunk.
 Examples include a function, class member, test case, or local block.
+Tie findings to these regions even when the underlying fix lies elsewhere.
 Respect narrower limits the user sets.
 
 - Widen edit regions only as needed for helpers, imports, types, or adjacent duplicate branches.
@@ -59,11 +60,17 @@ Look for concrete costs in the code:
 - **Root cause:** Trace special cases into shared code.
   Explain any underlying fix that would remove the workaround, even outside the edit region.
 
-Apply the smallest worthwhile change only when the code and other evidence support its safety.
-Check contracts, callers, and tests for accepted inputs and observable results, including side effects, timing, ordering, and errors.
-Preserve public APIs, exports, signatures, and behavior unless the user explicitly requests otherwise.
-Preserve test intent, coverage, and assertion strength.
+After local cleanup, assess the selected changes together: where would adding one case require coordinated edits?
+Look for parallel maps, arrays, or configuration across files as well as within them.
+Prefer one definition per case when the values must stay in sync.
+Keep independently maintained data separate even if its keys match.
 
+Make the smallest safe edit for each worthwhile improvement.
+Preserve observable behavior and public contracts unless the user explicitly requests otherwise.
+Check contracts, callers, and tests for accepted inputs, results, side effects, timing, ordering, and errors.
+Change or remove internal exports, signatures, or types only when you can identify all consumers and safely update them within scope.
+Treat uncertain external use as a public contract.
+Preserve test intent, coverage, and assertion strength.
 Leave uncertain changes and unresolved conflicts for the user.
 
 ## Protect and validate the work
@@ -105,7 +112,9 @@ State the focus, list exclusions with reasons, and note any widened edit regions
 
 Group applied fixes under `Changes` and skipped suggestions under `Left unchanged`.
 Start each finding with a descriptive title and source location.
-Explain the cost removed or why the code stayed unchanged, including relevant fixes outside the scope.
+For each change, explain the cost removed.
+Under `Left unchanged`, give the concrete alternative and the specific blocker for each worthwhile simplification you skipped.
+When the alternative exceeds the requested scope or changes a public contract, ask the user directly in that finding for permission to make the specific change.
 
 For each project rule violation, include this evidence in the same finding for both applied fixes and skipped suggestions:
 
