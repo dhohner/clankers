@@ -7,7 +7,8 @@ description: >-
 
 # Implement through TDD
 
-Test observable behavior through the interface callers use.
+Test what callers and external systems observe: results, errors, persisted state, and required effects.
+A good test fails for a plausible regression and still passes when the implementation changes but the contract holds.
 Cover success, important boundaries, failure paths, and existing behavior at risk.
 Derive expected results independently of the implementation and its helpers.
 Group related tests or parameterize cases when that makes failures easy to diagnose.
@@ -26,6 +27,7 @@ If a test already passes, check whether it misses the defect or describes existi
 Run the tests and confirm they pass without weakening expectations.
 
 **Refactor.** Simplify where useful while preserving behavior and keeping tests green.
+When replacing or removing checks, keep coverage for regressions that would still violate the contract.
 Return to red for new behavior.
 
 ## Adding tests to working code
@@ -42,8 +44,8 @@ Stay within scope and preserve user work.
 Check the target and side effects of potentially destructive validation.
 Get explicit authorization before deploying or changing shared or remote state.
 
-The affected suite and required validation must pass on the finished change.
 Reuse results that still apply.
+Stop when the affected suite and required checks pass on the finished change and the evidence covers the requested behavior.
 
 When deterministic automated testing is impractical, explain why and use the strongest available alternative, such as a controlled manual reproduction.
 Summarize observed failures and passing results, including the affected suite, and identify any gaps.

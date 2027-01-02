@@ -1,8 +1,14 @@
 # Test quality
 
-Ask what incorrect result would make the test fail.
-Assert enough of the contract to distinguish that result from success.
-For example, a payment that fails should leave the balance unchanged as well as return the promised error.
+A test can use the public API and still miss a bug or break during a refactor.
+For example, suppose checkout must charge $25 exactly once and return a receipt.
+
+- A truthy receipt can hide a $24 charge or a duplicate charge.
+- A spy on the payment gateway can verify the amount and count because the customer observes both.
+- A spy on a private pricing helper would fail if the helper were inlined, even with the correct charge.
+
+If a fixture, helper, or snapshot changes, consider which bugs the revised test would let through.
+For example, replacing a balance snapshot with a precise error assertion can lose protection against debiting an account after a failed payment.
 
 Use expectations from a specification, a worked example, or a known good result.
 Computing the expected value with the same helper as the implementation can reproduce the same bug on both sides.
@@ -16,4 +22,3 @@ Computing the expected value with the same helper as the implementation can repr
 - Assert exact wording, call order, or internal structure only when the contract depends on it.
 
 Name cases by the condition and expected behavior so a failure identifies the broken promise.
-If a refactor breaks the test without changing that promise, look for an assertion tied to the implementation.
