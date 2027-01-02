@@ -1,6 +1,6 @@
 {
   "name": "task-executor",
-  "version": "0.12.0",
+  "version": "0.13.0",
   "description": "Implements agent task files and standalone changes through TDD with verification against task requirements.",
   "author": {
     "name": "dhohner"
